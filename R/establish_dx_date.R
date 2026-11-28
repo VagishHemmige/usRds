@@ -8,10 +8,14 @@
 #'
 #' By default, rows on the same day count once, so several rows from one
 #' visit (diagnosis positions or line items) cannot meet the two-claim rule
-#' on their own. This follows the rule of one inpatient claim or two
-#' outpatient claims on separate dates (Naik et al. 2016,
-#' \doi{10.1111/tri.12711}). `count_by = "rows"` counts every row, as
-#' this function did before the option was added.
+#' on their own. The separate-dates criterion is drawn from Naik et al. 2016
+#' (\doi{10.1111/tri.12711}, Methods, "Infection event definitions"), who
+#' required one inpatient claim or outpatient claims on two distinct dates.
+#' Here every row whose `HCFASAF` is not in `inpatient_types` counts towards
+#' the two days, including rows with a missing `HCFASAF`; to reproduce a
+#' published definition that limits the claim settings, filter `df` first.
+#' `count_by = "rows"` counts every row, as this function did before the
+#' option was added.
 #'
 #' With `date_as = "first"` and the default `window_days = Inf`, the date
 #' returned can be a claim recorded years before the claim that confirms the
@@ -41,11 +45,13 @@
 #'   a later day, and `window_days` is the gap between two consecutive days
 #'   with a claim. `"rows"` counts every row, so two rows on the same day
 #'   establish the diagnosis.
-#' @param on_missing_date What to do with claims whose `CLM_FROM` is missing.
-#'   They are always left out, because they cannot be placed in time.
-#'   `"warn"` (the default) says how many were left out and how many patients
-#'   with such a claim got no diagnosis date; `"error"` stops instead;
-#'   `"ignore"` leaves them out silently.
+#' @param on_missing_date What to do with claim rows whose `CLM_FROM` is
+#'   missing. They are always left out, because they cannot be placed in
+#'   time. `"warn"` (the default) says how many rows were left out and how
+#'   many patients with such a row got no diagnosis date; `"error"` stops
+#'   instead; `"ignore"` leaves them out silently. One claim can give several
+#'   rows (one per diagnosis position or line item), so the count is of rows,
+#'   not claims.
 #'
 #' @return A data frame filtered to keep the claim which establishes that a diagnosis has been made
 #' @export
@@ -112,7 +118,7 @@ establish_dx_date <- function(
   n_undated <- sum(undated)
   if (n_undated > 0 && on_missing_date == "error") {
     cli::cli_abort(c(
-      "{n_undated} claim{?s} {?has/have} a missing {.field CLM_FROM}.",
+      "{n_undated} claim row{?s} {?has/have} a missing {.field CLM_FROM}.",
       "i" = "Remove or date them, or set {.arg on_missing_date} to
       {.val warn} or {.val ignore} to leave them out."
     ))
@@ -157,11 +163,11 @@ establish_dx_date <- function(
     n_patients <- length(undated_ids)
     n_lost <- sum(!undated_ids %in% result$USRDS_ID)
     cli::cli_warn(c(
-      "Left out {n_undated} claim{?s} with a missing {.field CLM_FROM}.",
-      "i" = "{n_lost} of the {n_patients} patient{?s} with such a claim
-      got no diagnosis date.",
+      "Left out {n_undated} claim row{?s} with a missing {.field CLM_FROM}.",
+      "i" = "{n_lost} of the {n_patients} patient{?s} with such a row got no
+      diagnosis date.",
       "i" = if (n_lost < n_patients) {
-        "For the others, an undated claim may have given an earlier date."
+        "For the others, an undated row may have given an earlier date."
       },
       "i" = "Set {.arg on_missing_date} to {.val ignore} to silence this, or
       {.val error} to stop."

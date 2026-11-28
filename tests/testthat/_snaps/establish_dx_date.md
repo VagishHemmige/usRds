@@ -4,9 +4,9 @@
       result <- establish_dx_date(claims)
     Condition
       Warning:
-      Left out 2 claims with a missing CLM_FROM.
-      i 1 of the 2 patients with such a claim got no diagnosis date.
-      i For the others, an undated claim may have given an earlier date.
+      Left out 2 claim rows with a missing CLM_FROM.
+      i 1 of the 2 patients with such a row got no diagnosis date.
+      i For the others, an undated row may have given an earlier date.
       i Set `on_missing_date` to "ignore" to silence this, or "error" to stop.
 
 ---
@@ -15,7 +15,7 @@
       establish_dx_date(claims, on_missing_date = "error")
     Condition
       Error in `establish_dx_date()`:
-      ! 2 claims have a missing CLM_FROM.
+      ! 2 claim rows have a missing CLM_FROM.
       i Remove or date them, or set `on_missing_date` to "warn" or "ignore" to leave them out.
 
 # establish_dx_date() checks its options (#4)

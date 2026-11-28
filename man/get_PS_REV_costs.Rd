@@ -4,7 +4,12 @@
 \alias{get_PS_REV_costs}
 \title{Retrieve line item costs from Physician/Supplier claims}
 \usage{
-get_PS_REV_costs(years, usrds_ids = NULL, remove_missing_values = TRUE)
+get_PS_REV_costs(
+  years,
+  usrds_ids = NULL,
+  remove_missing_values = TRUE,
+  report_dropped = FALSE
+)
 }
 \arguments{
 \item{years}{Integer vector of calendar years to include.}
@@ -13,6 +18,11 @@ get_PS_REV_costs(years, usrds_ids = NULL, remove_missing_values = TRUE)
 
 \item{remove_missing_values}{If \code{TRUE} (the default), drop line items whose
 \code{PMTAMT} is missing.}
+
+\item{report_dropped}{If \code{TRUE}, print a message giving how many line items
+were dropped for a missing \code{PMTAMT}, out of how many read. \code{FALSE} (the
+default) prints nothing. Has no effect when \code{remove_missing_values} is
+\code{FALSE}.}
 }
 \value{
 A data frame with one row per Physician/Supplier claim line.

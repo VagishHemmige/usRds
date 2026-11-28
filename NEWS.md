@@ -34,6 +34,10 @@
 * `get_PS_CLM_costs(remove_missing_values = TRUE)` now drops claims with a
   missing `CLM_PMT_AMT`; the argument had no effect before (#54).
 
+* `get_PS_CLM_costs()` and `get_PS_REV_costs()` gain `report_dropped`: when
+  `TRUE`, a message says how many claims or line items were dropped for a
+  missing payment, out of how many read (#54).
+
 * New `prepare_medicare_coverage()` builds the Medicare-primary coverage
   spells from the payer history once. Passing its result to
   `verify_medicare_primary()` skips rebuilding them on every call, which made

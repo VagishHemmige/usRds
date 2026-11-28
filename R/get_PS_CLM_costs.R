@@ -70,6 +70,10 @@
 #'   `CLM_PMT_AMT` is missing: a missing payment is an unknown amount, not a
 #'   payment of zero (#54). This matches `get_PS_REV_costs()`, which drops
 #'   lines with a missing `PMTAMT`.
+#' @param report_dropped If `TRUE`, print a message giving how many claims
+#'   were dropped for a missing `CLM_PMT_AMT`, out of how many read. `FALSE`
+#'   (the default) prints nothing. Has no effect when `remove_missing_values`
+#'   is `FALSE`.
 #'
 #' @return A data frame with one row per Physician/Supplier claim. Column
 #'   descriptions are from Appendix B of the 2025 Researcher's Guide
@@ -100,8 +104,10 @@
 get_PS_CLM_costs <- function(
   years,
   usrds_ids = NULL,
-  remove_missing_values = TRUE
+  remove_missing_values = TRUE,
+  report_dropped = FALSE
 ) {
+  .check_flag(report_dropped, "report_dropped")
   .local_arrow_options()
   variablelist <- c(
     "USRDS_ID",
@@ -137,7 +143,7 @@ get_PS_CLM_costs <- function(
     dplyr::bind_rows() |>
     (\(df) {
       if (remove_missing_values == TRUE) {
-        dplyr::filter(df, !is.na(.data$CLM_PMT_AMT))
+        .drop_missing_payments(df, "CLM_PMT_AMT", "claim", report_dropped)
       } else {
         df
       }

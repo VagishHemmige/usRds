@@ -56,6 +56,10 @@
 #' @param usrds_ids Optional. Vector of USRDS_IDs to restrict results to.
 #' @param remove_missing_values If `TRUE` (the default), drop line items whose
 #'   `PMTAMT` is missing.
+#' @param report_dropped If `TRUE`, print a message giving how many line items
+#'   were dropped for a missing `PMTAMT`, out of how many read. `FALSE` (the
+#'   default) prints nothing. Has no effect when `remove_missing_values` is
+#'   `FALSE`.
 #'
 #' @return A data frame with one row per Physician/Supplier claim line.
 #'   Column descriptions are from Appendix B of the 2025 Researcher's Guide
@@ -81,8 +85,10 @@
 get_PS_REV_costs <- function(
   years,
   usrds_ids = NULL,
-  remove_missing_values = TRUE
+  remove_missing_values = TRUE,
+  report_dropped = FALSE
 ) {
+  .check_flag(report_dropped, "report_dropped")
   .local_arrow_options()
   variablelist <- c(
     "USRDS_ID",
@@ -114,7 +120,7 @@ get_PS_REV_costs <- function(
     dplyr::bind_rows() |>
     (\(df) {
       if (remove_missing_values == TRUE) {
-        dplyr::filter(df, !is.na(.data$PMTAMT))
+        .drop_missing_payments(df, "PMTAMT", "line item", report_dropped)
       } else {
         df
       }

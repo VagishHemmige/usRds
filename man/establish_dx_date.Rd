@@ -44,11 +44,13 @@ a later day, and \code{window_days} is the gap between two consecutive days
 with a claim. \code{"rows"} counts every row, so two rows on the same day
 establish the diagnosis.}
 
-\item{on_missing_date}{What to do with claims whose \code{CLM_FROM} is missing.
-They are always left out, because they cannot be placed in time.
-\code{"warn"} (the default) says how many were left out and how many patients
-with such a claim got no diagnosis date; \code{"error"} stops instead;
-\code{"ignore"} leaves them out silently.}
+\item{on_missing_date}{What to do with claim rows whose \code{CLM_FROM} is
+missing. They are always left out, because they cannot be placed in
+time. \code{"warn"} (the default) says how many rows were left out and how
+many patients with such a row got no diagnosis date; \code{"error"} stops
+instead; \code{"ignore"} leaves them out silently. One claim can give several
+rows (one per diagnosis position or line item), so the count is of rows,
+not claims.}
 }
 \value{
 A data frame filtered to keep the claim which establishes that a diagnosis has been made
@@ -63,10 +65,14 @@ inpatient or not. Patients whose claims never meet that rule are dropped.
 \details{
 By default, rows on the same day count once, so several rows from one
 visit (diagnosis positions or line items) cannot meet the two-claim rule
-on their own. This follows the rule of one inpatient claim or two
-outpatient claims on separate dates (Naik et al. 2016,
-\doi{10.1111/tri.12711}). \code{count_by = "rows"} counts every row, as
-this function did before the option was added.
+on their own. The separate-dates criterion is drawn from Naik et al. 2016
+(\doi{10.1111/tri.12711}, Methods, "Infection event definitions"), who
+required one inpatient claim or outpatient claims on two distinct dates.
+Here every row whose \code{HCFASAF} is not in \code{inpatient_types} counts towards
+the two days, including rows with a missing \code{HCFASAF}; to reproduce a
+published definition that limits the claim settings, filter \code{df} first.
+\code{count_by = "rows"} counts every row, as this function did before the
+option was added.
 
 With \code{date_as = "first"} and the default \code{window_days = Inf}, the date
 returned can be a claim recorded years before the claim that confirms the

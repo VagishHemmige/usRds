@@ -51,7 +51,12 @@ Option to <code>remove_missing_values</code> defaults to TRUE</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_PS_REV_costs</span><span class="op">(</span><span class="va">years</span>, usrds_ids <span class="op">=</span> <span class="cn">NULL</span>, remove_missing_values <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">get_PS_REV_costs</span><span class="op">(</span></span>
+<span>  <span class="va">years</span>,</span>
+<span>  usrds_ids <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  remove_missing_values <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  report_dropped <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -69,6 +74,13 @@ Option to <code>remove_missing_values</code> defaults to TRUE</p>
 <dt id="arg-remove-missing-values">remove_missing_values<a class="anchor" aria-label="anchor" href="#arg-remove-missing-values"></a></dt>
 <dd><p>If <code>TRUE</code> (the default), drop line items whose
 <code>PMTAMT</code> is missing.</p></dd>
+
+
+<dt id="arg-report-dropped">report_dropped<a class="anchor" aria-label="anchor" href="#arg-report-dropped"></a></dt>
+<dd><p>If <code>TRUE</code>, print a message giving how many line items
+were dropped for a missing <code>PMTAMT</code>, out of how many read. <code>FALSE</code> (the
+default) prints nothing. Has no effect when <code>remove_missing_values</code> is
+<code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -50,6 +50,13 @@
   a missing `CLM_PMT_AMT`; the argument had no effect before
   ([\#54](https://github.com/VagishHemmige/usRds/issues/54)).
 
+- [`get_PS_CLM_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_CLM_costs.md)
+  and
+  [`get_PS_REV_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_REV_costs.md)
+  gain `report_dropped`: when `TRUE`, a message says how many claims or
+  line items were dropped for a missing payment, out of how many read
+  ([\#54](https://github.com/VagishHemmige/usRds/issues/54)).
+
 - New
   [`prepare_medicare_coverage()`](https://vagishhemmige.github.io/usRds/reference/prepare_medicare_coverage.md)
   builds the Medicare-primary coverage spells from the payer history

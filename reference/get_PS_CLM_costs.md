@@ -6,7 +6,12 @@ selected years, optionally filtering by USRDS_IDs.
 ## Usage
 
 ``` r
-get_PS_CLM_costs(years, usrds_ids = NULL, remove_missing_values = TRUE)
+get_PS_CLM_costs(
+  years,
+  usrds_ids = NULL,
+  remove_missing_values = TRUE,
+  report_dropped = FALSE
+)
 ```
 
 ## Arguments
@@ -26,6 +31,12 @@ get_PS_CLM_costs(years, usrds_ids = NULL, remove_missing_values = TRUE)
   This matches
   [`get_PS_REV_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_REV_costs.md),
   which drops lines with a missing `PMTAMT`.
+
+- report_dropped:
+
+  If `TRUE`, print a message giving how many claims were dropped for a
+  missing `CLM_PMT_AMT`, out of how many read. `FALSE` (the default)
+  prints nothing. Has no effect when `remove_missing_values` is `FALSE`.
 
 ## Value
 

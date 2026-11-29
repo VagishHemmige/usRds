@@ -7,7 +7,12 @@ the selected years, optionally filtering by USRDS_IDs. Option to
 ## Usage
 
 ``` r
-get_PS_REV_costs(years, usrds_ids = NULL, remove_missing_values = TRUE)
+get_PS_REV_costs(
+  years,
+  usrds_ids = NULL,
+  remove_missing_values = TRUE,
+  report_dropped = FALSE
+)
 ```
 
 ## Arguments
@@ -23,6 +28,12 @@ get_PS_REV_costs(years, usrds_ids = NULL, remove_missing_values = TRUE)
 - remove_missing_values:
 
   If `TRUE` (the default), drop line items whose `PMTAMT` is missing.
+
+- report_dropped:
+
+  If `TRUE`, print a message giving how many line items were dropped for
+  a missing `PMTAMT`, out of how many read. `FALSE` (the default) prints
+  nothing. Has no effect when `remove_missing_values` is `FALSE`.
 
 ## Value
 

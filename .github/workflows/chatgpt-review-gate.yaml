@@ -2,7 +2,8 @@
 # "ChatGPT review" and "Gemini review", each pending until that reviewer's
 # automated review of that exact commit has been posted, then success. Make
 # both statuses required for master in a branch ruleset, and GitHub will not
-# merge a pull request whose latest push has not been reviewed by both.
+# merge a pull request whose latest push has not been reviewed by both (with
+# the shared-head exception under "Known limitation" below).
 #
 # ChatGPT:
 # A comment counts as the review of the head commit only if
@@ -84,6 +85,13 @@ jobs:
               owner, repo, pull_number: number
             });
             const sha = pr.head.sha;
+
+            // A closed pull request publishes nothing: its head may be the
+            // head of an open one, whose statuses it would overwrite.
+            if (pr.state !== "open") {
+              core.info(`PR #${number} is ${pr.state}; no status published`);
+              return;
+            }
 
             const comments = await github.paginate(
               github.rest.issues.listComments,

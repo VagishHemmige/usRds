@@ -13,6 +13,8 @@
 ^google4049eeb6923cea2c\.html$
 ^AGENTS\.md$
 ^REVIEWING\.md$
+^PR_REVIEW\.md$
+^ISSUE_REVIEW\.md$
 ^reference$
 ^PACKAGE_REVIEW\.md$
 ^vignettes/articles$

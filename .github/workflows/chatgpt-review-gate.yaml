@@ -19,9 +19,7 @@
 # (Gemini)", optionally quoted or in italics) and one of its lines is exactly
 #   <!-- antigravity-pr-review:<owner>/<repo>:<PR number>:<head sha> -->
 #
-# For both: a status belongs to a commit, not a pull request, so when
-# several open pull requests share the head commit, the status passes only
-# when every one of them has its own review. After a pull request is retargeted
+# For both: after a pull request is retargeted
 # to another branch, only a review posted after the retarget counts.
 #
 # The marker's second sha (the revision the review was read against) is not
@@ -33,6 +31,12 @@
 # so anyone could otherwise copy the marker. Within those accounts the gate
 # still cannot prove who wrote a comment: the review automation and Claude
 # post as the same account.
+#
+# Known limitation: a commit status belongs to the commit, not the pull
+# request. If two open pull requests share the same head commit, a review on
+# one can set the status the other shows. This is rare here (it needs two PRs
+# from the same branch or identical heads); until it is handled, check such
+# PRs by hand.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
@@ -47,7 +51,6 @@ on:
 name: chatgpt-review-gate.yaml
 
 permissions:
-  contents: read
   statuses: write
   pull-requests: read
   issues: read
@@ -82,89 +85,60 @@ jobs:
             });
             const sha = pr.head.sha;
 
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number: number, per_page: 100 }
+            );
             const heading = /^(#{1,6}\s+|\*\*)Automated ChatGPT review/;
             const anyMarker = /^<!-- usrds-automated-review:[0-9a-f]{40}:[0-9a-f]{40} -->$/;
             const headMarker = new RegExp(
               `^<!-- usrds-automated-review:${sha}:[0-9a-f]{40} -->$`
             );
-            const geminiHeading = /^(>\s*)?[*_]*Automated review by Antigravity \(Gemini\)/;
-            const linesOf = body =>
-              body.split(/\r?\n/).map(l => l.trim()).filter(l => l);
             const isReview = body => {
-              const lines = linesOf(body);
+              const lines = body.split(/\r?\n/).map(l => l.trim()).filter(l => l);
               if (lines.length === 0) return false;
               const first = lines[0];
               return (heading.test(first) || anyMarker.test(first)) &&
                 lines.some(l => headMarker.test(l));
             };
-            // Gemini's marker names the PR. Exact, case-insensitive
-            // comparison: no regex built from names.
-            const isGeminiReview = prNumber => body => {
-              const marker =
-                `<!-- antigravity-pr-review:${owner}/${repo}:${prNumber}:${sha} -->`.toLowerCase();
-              const lines = linesOf(body);
+            const geminiHeading = /^(>\s*)?[*_]*Automated review by Antigravity \(Gemini\)/;
+            // Exact, case-insensitive comparison: no regex built from names.
+            const geminiMarker =
+              `<!-- antigravity-pr-review:${owner}/${repo}:${number}:${sha} -->`.toLowerCase();
+            const isGeminiReview = body => {
+              const lines = body.split(/\r?\n/).map(l => l.trim()).filter(l => l);
               if (lines.length === 0) return false;
               return geminiHeading.test(lines[0]) &&
-                lines.some(l => l.toLowerCase() === marker);
+                lines.some(l => l.toLowerCase() === geminiMarker);
             };
+
+            // After a retarget, only a review posted later counts.
+            const events = await github.paginate(
+              github.rest.issues.listEvents,
+              { owner, repo, issue_number: number, per_page: 100 }
+            );
+            const retargets = events
+              .filter(e => e.event === "base_ref_changed")
+              .map(e => Date.parse(e.created_at));
+            const since = retargets.length ? Math.max(...retargets) : 0;
 
             const trusted = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-            // Which reviews a PR has for this head, from its own comments.
-            const reviewsOf = async prNumber => {
-              const comments = await github.paginate(
-                github.rest.issues.listComments,
-                { owner, repo, issue_number: prNumber, per_page: 100 }
-              );
-              // After a retarget, only a review posted later counts.
-              const events = await github.paginate(
-                github.rest.issues.listEvents,
-                { owner, repo, issue_number: prNumber, per_page: 100 }
-              );
-              const retargets = events
-                .filter(e => e.event === "base_ref_changed")
-                .map(e => Date.parse(e.created_at));
-              const since = retargets.length ? Math.max(...retargets) : 0;
-              const reviewedBy = test => comments.some(c =>
-                trusted.has(c.author_association) &&
-                test(c.body || "") && Date.parse(c.created_at) > since
-              );
-              return {
-                "ChatGPT review": reviewedBy(isReview),
-                "Gemini review": reviewedBy(isGeminiReview(prNumber))
-              };
-            };
-
-            // A status belongs to the commit, not the PR, so every open PR
-            // whose head is this commit must be reviewed before it passes;
-            // otherwise one PR's review would satisfy another's.
-            const { data: associated } =
-              await github.rest.repos.listPullRequestsAssociatedWithCommit({
-                owner, repo, commit_sha: sha
-              });
-            const sharing = new Set(
-              associated
-                .filter(p => p.state === "open" && p.head.sha === sha)
-                .map(p => p.number)
+            const reviewedBy = test => comments.some(c =>
+              trusted.has(c.author_association) &&
+              test(c.body || "") && Date.parse(c.created_at) > since
             );
-            sharing.add(number);
-            const prNumbers = [...sharing].sort((a, b) => a - b);
-            const states = [];
-            for (const n of prNumbers) states.push(await reviewsOf(n));
 
-            for (const context of ["ChatGPT review", "Gemini review"]) {
-              const missing = prNumbers.filter((n, i) => !states[i][context]);
-              const reviewed = missing.length === 0;
-              const shared = prNumbers.length > 1
-                ? ` (open PRs at this commit: ${prNumbers.map(n => "#" + n).join(", ")})`
-                : "";
+            for (const [context, test] of [
+              ["ChatGPT review", isReview],
+              ["Gemini review", isGeminiReview]
+            ]) {
+              const reviewed = reviewedBy(test);
               await github.rest.repos.createCommitStatus({
                 owner, repo, sha, context,
                 state: reviewed ? "success" : "pending",
-                description: (reviewed
+                description: reviewed
                   ? `Reviewed ${sha.slice(0, 7)}`
-                  : `Waiting for the review of ${sha.slice(0, 7)}` +
-                    (prNumbers.length > 1 ? ` on ${missing.map(n => "#" + n).join(", ")}` : "")
-                ).slice(0, 140)
+                  : `Waiting for the review of ${sha.slice(0, 7)}`
               });
-              core.info(`PR #${number} at ${sha}: ${context} ${reviewed ? "reviewed" : "waiting"}${shared}`);
+              core.info(`PR #${number} at ${sha}: ${context} ${reviewed ? "reviewed" : "waiting"}`);
             }

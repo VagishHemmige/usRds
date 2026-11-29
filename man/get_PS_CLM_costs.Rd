@@ -22,9 +22,10 @@ payment of zero (#54). This matches \code{get_PS_REV_costs()}, which drops
 lines with a missing \code{PMTAMT}.}
 
 \item{report_dropped}{If \code{TRUE}, print a message giving how many claims
-were dropped for a missing \code{CLM_PMT_AMT}, out of how many read. \code{FALSE}
-(the default) prints nothing. Has no effect when \code{remove_missing_values}
-is \code{FALSE}.}
+were dropped for a missing \code{CLM_PMT_AMT}, out of how many were selected
+by \code{years} and \code{usrds_ids} (both counts, even when none is dropped).
+\code{FALSE} (the default) prints nothing. Has no effect when
+\code{remove_missing_values} is \code{FALSE}.}
 }
 \value{
 A data frame with one row per Physician/Supplier claim. Column

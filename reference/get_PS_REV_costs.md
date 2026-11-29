@@ -32,8 +32,14 @@ get_PS_REV_costs(
 - report_dropped:
 
   If `TRUE`, print a message giving how many line items were dropped for
-  a missing `PMTAMT`, out of how many read. `FALSE` (the default) prints
-  nothing. Has no effect when `remove_missing_values` is `FALSE`.
+  a missing `PMTAMT`, out of how many were selected by `years` and
+  `usrds_ids` (both counts, even when none is dropped). `FALSE` (the
+  default) prints nothing. Has no effect when `remove_missing_values` is
+  `FALSE`. The count uses values read as missing (`NA`). The CSV reader
+  has no rule yet for SAS's `"."`: if readr reads `PMTAMT` as text, a
+  `"."` is kept and not counted; if it reads the column as numbers, a
+  `"."` becomes `NA` with a parsing warning and is dropped and counted.
+  Check readr's warnings when matching the count to the raw file.
 
 ## Value
 

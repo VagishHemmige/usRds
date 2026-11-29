@@ -58,14 +58,14 @@ cautions from the Guide:
 
 - Revenue center code `0001` holds the sum of the claim’s other lines,
   so adding up `REV_CH` over every line counts charges twice. This
-  function does not return the revenue center code, so you cannot drop
-  those lines yet
+  function returns the revenue center `CODE` and drops `0001` lines by
+  default (`drop_total_lines = TRUE`)
   ([\#112](https://github.com/VagishHemmige/usRds/issues/112)).
 - `REVPMT` exists for outpatient claims from 2001. Summed over a claim,
   it does not always match the claim’s `CLM_AMT`; the Guide found
   outpatient `REVPMT` totals about 3% higher.
 
-The function also returns no `CLM_THRU`, so its output cannot go
+The function also returns `CLM_THRU` and `REV_DT`, so its output can go
 straight into
 [`prorate_costs_by_day()`](https://vagishhemmige.github.io/usRds/reference/prorate_costs_by_day.md)
 ([\#66](https://github.com/VagishHemmige/usRds/issues/66)).
@@ -200,16 +200,16 @@ all.equal(
   institutional primary-payer and deductible amounts (from the 2015
   files), and the Physician/Supplier line beneficiary amounts
   ([\#65](https://github.com/VagishHemmige/usRds/issues/65)).
-- [`get_IN_REV_costs()`](https://vagishhemmige.github.io/usRds/reference/get_IN_REV_costs.md)
-  returns neither the revenue center code
-  ([\#112](https://github.com/VagishHemmige/usRds/issues/112)) nor
-  `CLM_THRU` ([\#66](https://github.com/VagishHemmige/usRds/issues/66)).
-- `get_PS_CLM_costs(remove_missing_values = )` has no effect: claims
-  with a missing payment are kept
-  ([\#54](https://github.com/VagishHemmige/usRds/issues/54)).
+- [`get_PS_CLM_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_CLM_costs.md)
+  and
   [`get_PS_REV_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_REV_costs.md)
-  drops lines with a missing `PMTAMT` unless
-  `remove_missing_values = FALSE`.
-- DME claims have claim type code `E`, which shows as `NA` in `HCFASAF`
-  ([\#27](https://github.com/VagishHemmige/usRds/issues/27)).
+  drop claims or lines with a missing payment (`CLM_PMT_AMT`, `PMTAMT`)
+  unless `remove_missing_values = FALSE`; `report_dropped = TRUE` prints
+  how many were dropped
+  ([\#54](https://github.com/VagishHemmige/usRds/issues/54)). In CSV
+  files,
+  [`get_PS_REV_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_REV_costs.md)
+  has no rule yet for SAS’s `"."`: a `"."` in `PMTAMT` may be kept as
+  text or read as missing, depending on how readr guesses the column’s
+  type.
 - The package’s file tables stop at 2021 (2022 Q1 for inpatient claims).

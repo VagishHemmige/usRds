@@ -35,8 +35,10 @@ get_PS_CLM_costs(
 - report_dropped:
 
   If `TRUE`, print a message giving how many claims were dropped for a
-  missing `CLM_PMT_AMT`, out of how many read. `FALSE` (the default)
-  prints nothing. Has no effect when `remove_missing_values` is `FALSE`.
+  missing `CLM_PMT_AMT`, out of how many were selected by `years` and
+  `usrds_ids` (both counts, even when none is dropped). `FALSE` (the
+  default) prints nothing. Has no effect when `remove_missing_values` is
+  `FALSE`.
 
 ## Value
 

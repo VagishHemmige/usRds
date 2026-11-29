@@ -77,9 +77,10 @@ lines with a missing <code>PMTAMT</code>.</p></dd>
 
 <dt id="arg-report-dropped">report_dropped<a class="anchor" aria-label="anchor" href="#arg-report-dropped"></a></dt>
 <dd><p>If <code>TRUE</code>, print a message giving how many claims
-were dropped for a missing <code>CLM_PMT_AMT</code>, out of how many read. <code>FALSE</code>
-(the default) prints nothing. Has no effect when <code>remove_missing_values</code>
-is <code>FALSE</code>.</p></dd>
+were dropped for a missing <code>CLM_PMT_AMT</code>, out of how many were selected
+by <code>years</code> and <code>usrds_ids</code> (both counts, even when none is dropped).
+<code>FALSE</code> (the default) prints nothing. Has no effect when
+<code>remove_missing_values</code> is <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

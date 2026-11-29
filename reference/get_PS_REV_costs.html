@@ -78,9 +78,14 @@ Option to <code>remove_missing_values</code> defaults to TRUE</p>
 
 <dt id="arg-report-dropped">report_dropped<a class="anchor" aria-label="anchor" href="#arg-report-dropped"></a></dt>
 <dd><p>If <code>TRUE</code>, print a message giving how many line items
-were dropped for a missing <code>PMTAMT</code>, out of how many read. <code>FALSE</code> (the
-default) prints nothing. Has no effect when <code>remove_missing_values</code> is
-<code>FALSE</code>.</p></dd>
+were dropped for a missing <code>PMTAMT</code>, out of how many were selected by
+<code>years</code> and <code>usrds_ids</code> (both counts, even when none is dropped). <code>FALSE</code>
+(the default) prints nothing. Has no effect when <code>remove_missing_values</code>
+is <code>FALSE</code>. The count uses values read as missing (<code>NA</code>). The CSV reader
+has no rule yet for SAS's <code>"."</code>: if readr reads <code>PMTAMT</code> as text, a
+<code>"."</code> is kept and not counted; if it reads the column as numbers, a
+<code>"."</code> becomes <code>NA</code> with a parsing warning and is dropped and counted.
+Check readr's warnings when matching the count to the raw file.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -193,16 +193,18 @@ cautions from the Guide:</p>
 <ul>
 <li>Revenue center code <code>0001</code> holds the sum of the claim’s
 other lines, so adding up <code>REV_CH</code> over every line counts
-charges twice. This function does not return the revenue center code, so
-you cannot drop those lines yet (<a href="https://github.com/VagishHemmige/usRds/issues/112" class="external-link">#112</a>).</li>
+charges twice. This function returns the revenue center
+<code>CODE</code> and drops <code>0001</code> lines by default
+(<code>drop_total_lines = TRUE</code>) (<a href="https://github.com/VagishHemmige/usRds/issues/112" class="external-link">#112</a>).</li>
 <li>
 <code>REVPMT</code> exists for outpatient claims from 2001. Summed
 over a claim, it does not always match the claim’s <code>CLM_AMT</code>;
 the Guide found outpatient <code>REVPMT</code> totals about 3%
 higher.</li>
 </ul>
-<p>The function also returns no <code>CLM_THRU</code>, so its output
-cannot go straight into <code><a href="../reference/prorate_costs_by_day.html">prorate_costs_by_day()</a></code> (<a href="https://github.com/VagishHemmige/usRds/issues/66" class="external-link">#66</a>).</p>
+<p>The function also returns <code>CLM_THRU</code> and
+<code>REV_DT</code>, so its output can go straight into
+<code><a href="../reference/prorate_costs_by_day.html">prorate_costs_by_day()</a></code> (<a href="https://github.com/VagishHemmige/usRds/issues/66" class="external-link">#66</a>).</p>
 </div>
 <div class="section level3">
 <h3 id="physiciansupplier-claims-get_ps_clm_costs">Physician/Supplier claims: <code>get_PS_CLM_costs()</code><a class="anchor" aria-label="anchor" href="#physiciansupplier-claims-get_ps_clm_costs"></a>
@@ -397,17 +399,14 @@ claims:</p>
 institutional primary-payer and deductible amounts (from the 2015
 files), and the Physician/Supplier line beneficiary amounts (<a href="https://github.com/VagishHemmige/usRds/issues/65" class="external-link">#65</a>).</li>
 <li>
-<code><a href="../reference/get_IN_REV_costs.html">get_IN_REV_costs()</a></code> returns neither the revenue center
-code (<a href="https://github.com/VagishHemmige/usRds/issues/112" class="external-link">#112</a>) nor
-<code>CLM_THRU</code> (<a href="https://github.com/VagishHemmige/usRds/issues/66" class="external-link">#66</a>).</li>
-<li>
-<code>get_PS_CLM_costs(remove_missing_values = )</code> has no
-effect: claims with a missing payment are kept (<a href="https://github.com/VagishHemmige/usRds/issues/54" class="external-link">#54</a>).
-<code><a href="../reference/get_PS_REV_costs.html">get_PS_REV_costs()</a></code> drops lines with a missing
-<code>PMTAMT</code> unless
-<code>remove_missing_values = FALSE</code>.</li>
-<li>DME claims have claim type code <code>E</code>, which shows as
-<code>NA</code> in <code>HCFASAF</code> (<a href="https://github.com/VagishHemmige/usRds/issues/27" class="external-link">#27</a>).</li>
+<code><a href="../reference/get_PS_CLM_costs.html">get_PS_CLM_costs()</a></code> and <code><a href="../reference/get_PS_REV_costs.html">get_PS_REV_costs()</a></code>
+drop claims or lines with a missing payment (<code>CLM_PMT_AMT</code>,
+<code>PMTAMT</code>) unless <code>remove_missing_values = FALSE</code>;
+<code>report_dropped = TRUE</code> prints how many were dropped (<a href="https://github.com/VagishHemmige/usRds/issues/54" class="external-link">#54</a>). In CSV
+files, <code><a href="../reference/get_PS_REV_costs.html">get_PS_REV_costs()</a></code> has no rule yet for SAS’s
+<code>"."</code>: a <code>"."</code> in <code>PMTAMT</code> may be kept
+as text or read as missing, depending on how readr guesses the column’s
+type.</li>
 <li>The package’s file tables stop at 2021 (2022 Q1 for inpatient
 claims).</li>
 </ul>

@@ -20,10 +20,16 @@ and CDCLocator. Repository-specific checks go in the section after it. -->
 Open with one line: what was reviewed and against what, for example
 `branch @ head <sha> vs master @ <sha> (merge base <sha>); policy at <sha>`, or
 `local copy @ HEAD`, or `issue #N against master @ <sha>`. Read AGENTS.md,
-this file and the task's file at the target branch's current revision; policy
-changes are reviewed under the existing policy, never their own. If the
-policy, the source tree or a SHA was not available, say so instead of
-implying it was checked. GitHub reviews exclude unpushed work.
+this file and the task's file at the target branch's current revision (for a
+local review, the committed policy at HEAD, with uncommitted policy edits
+assessed separately); policy changes are reviewed under the existing policy,
+never their own. If the policy, the source tree or a SHA was not available,
+say so instead of implying it was checked. GitHub reviews exclude unpushed
+work. Establish intent from the PR or issue, its milestone, linked issues and
+design records, and say what was omitted or truncated in what you read. A follow-up
+review of a PR or an issue covers what changed since the last review,
+reconciles earlier findings (noting partial fixes) and does not repeat
+resolved ones or treat every open issue as a new regression.
 
 ### Independent first
 
@@ -38,7 +44,8 @@ sentence naming the decisive evidence is enough.
 ### Sources
 
 Verify scientific and domain claims against the release-appropriate
-authoritative source. A missing source is an evidence gap, not proof that a
+authoritative source, and say which sources and editions support each
+consequential conclusion and what stayed unread or unavailable. A missing source is an evidence gap, not proof that a
 definition is wrong. Do not silently settle an unresolved methodological
 choice.
 
@@ -52,14 +59,17 @@ Never present someone else's reported check as your own execution.
 
 ### Severity
 
-- **Must fix**: incorrect calculations or results, silent data corruption,
-  broken installation or exports, unsafe data access.
-- **Should fix**: messages, help or articles that mislead users; concrete edge
-  cases that give wrong or confusing output; performance problems with a
-  measured or clearly large effect.
+- **Must fix**: incorrect calculations or analytical results (however rare
+  the case, for example a wrong count on a boundary date), silent data
+  corruption, broken installation or exports, unsafe data access.
+- **Should fix**: messages, help or articles that mislead users; edge cases
+  whose output is confusing while the result itself is correct; performance
+  problems with a measured or clearly large effect.
 - **Consider**: unmeasured performance ideas, minor clarity improvements,
   optional tests.
 
+Missing documentation or validation is rated by its impact, not by file type.
+Separate defects the change introduces or worsens from existing limitations.
 Development stage does not excuse a Must fix. Documented unfinished work may
 be acceptable for its milestone but must not be presented as complete; note
 missing generated help once as unfinished work, while a broken export keeps
@@ -71,12 +81,15 @@ Findings come first, after the scope line, grouped as Must fix, Should fix and
 Consider (omit empty groups). For each give the file and line (or the issue
 text), the kind of finding and how it was established, the problem, its
 practical impact, and a suggested fix. Use per-question dispositions for
-design issues. Avoid stylistic nitpicks and unrequested process.
+design issues. Use focused snippets when helpful. Avoid stylistic nitpicks
+and unnecessary arguments, abstractions or process.
 
 Then, briefly and kept separate: the assessment of other reviews; checks you
 executed (commands and results); observed CI; author-reported checks; what
-remains for the maintainer on real files (exact commands, aggregate output
-only); and material limits.
+remains for the maintainer on real files or live services (exact commands,
+including article or vignette rebuilds, aggregate output only); and material
+limits. Synthetic checks establish code behavior, not validity on real data.
+Never reproduce private conversations or restricted data.
 
 End with a one-line verdict scoped to what was reviewed. No findings does not
 mean formal approval, comprehensive correctness or real-data validation.

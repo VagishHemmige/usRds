@@ -23,9 +23,7 @@ get_PS_REV_costs(
 were dropped for a missing \code{PMTAMT}, out of how many were selected by
 \code{years} and \code{usrds_ids} (both counts, even when none is dropped). \code{FALSE}
 (the default) prints nothing. Has no effect when \code{remove_missing_values}
-is \code{FALSE}. Only values read as missing count: the CSV reader does not
-yet treat SAS's \code{"."} as missing, so such a value is neither dropped nor
-counted.}
+is \code{FALSE}.}
 }
 \value{
 A data frame with one row per Physician/Supplier claim line.

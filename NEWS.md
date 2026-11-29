@@ -43,6 +43,11 @@
   `TRUE`, a message says how many claims or line items were dropped for a
   missing payment, out of how many were selected (#54).
 
+* `get_PS_REV_costs()` reads CSV amounts (`SBMTCH`, `ALOWCH`, `PMTAMT`) as
+  numbers, with SAS's `"."` as missing, as `get_PS_CLM_costs()` does. Before,
+  a `"."` made the whole column text, so no line with a missing payment was
+  dropped (#54).
+
 * New `prepare_medicare_coverage()` builds the Medicare-primary coverage
   spells from the payer history once. Passing its result to
   `verify_medicare_primary()` skips rebuilding them on every call, which made

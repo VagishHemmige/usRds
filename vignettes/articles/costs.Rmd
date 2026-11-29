@@ -188,8 +188,7 @@ all.equal(
   missing payment (`CLM_PMT_AMT`, `PMTAMT`) unless
   `remove_missing_values = FALSE`; `report_dropped = TRUE` prints how many
   were dropped ([#54](https://github.com/VagishHemmige/usRds/issues/54)).
-  In CSV files, `get_PS_REV_costs()` does not yet read SAS's `"."` as a
-  missing `PMTAMT`.
+  In CSV files, both read SAS's `"."` as a missing amount.
 - DME claims have claim type code `E`, which shows as `NA` in `HCFASAF`
   ([#27](https://github.com/VagishHemmige/usRds/issues/27)).
 - The package's file tables stop at 2021 (2022 Q1 for inpatient claims).

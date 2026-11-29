@@ -253,8 +253,11 @@ test_that("get_PS_CLM_costs() reads \".\" as a missing payment and keeps zero an
 
 test_that("get_PS_REV_costs() reads \".\" as a missing amount and keeps zero and negative ones (#54)", {
   rows <- ps_line_rows()
+  # Charges are missing on the two paid lines, so only the payment decides
+  # which line is dropped.
   rows$PMTAMT <- c("-5", ".", "0")
-  rows$ALOWCH <- c("50", ".", "20")
+  rows$SBMTCH <- c(".", "60", "40")
+  rows$ALOWCH <- c("50", "30", ".")
   local_cost_csv("ps2010a", 2010, rows)
   readr_quiet <- function(code) {
     withCallingHandlers(code, message = function(m) {
@@ -270,10 +273,12 @@ test_that("get_PS_REV_costs() reads \".\" as a missing amount and keeps zero and
   ))
 
   expect_type(kept$PMTAMT, "double")
+  expect_type(kept$SBMTCH, "double")
   expect_type(kept$ALOWCH, "double")
   expect_equal(kept$PMTAMT, c(-5, NA, 0), ignore_attr = "label")
-  expect_equal(kept$ALOWCH, c(50, NA, 20), ignore_attr = "label")
   expect_equal(dropped$PMTAMT, c(-5, 0), ignore_attr = "label")
+  expect_equal(dropped$SBMTCH, c(NA, 40), ignore_attr = "label")
+  expect_equal(dropped$ALOWCH, c(50, NA), ignore_attr = "label")
 })
 
 # Two outpatient claims: patient 1's has two lines and a 0001 total line.

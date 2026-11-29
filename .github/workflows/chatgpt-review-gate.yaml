@@ -1,9 +1,10 @@
-# Sets a commit status, "ChatGPT review", on the head commit of every pull
-# request: pending until the automated ChatGPT review of that exact commit
-# has been posted, then success. Make the status required for master in a
-# branch ruleset, and GitHub will not merge a pull request whose latest push
-# has not been reviewed.
+# Sets two commit statuses on the head commit of every pull request:
+# "ChatGPT review" and "Gemini review", each pending until that reviewer's
+# automated review of that exact commit has been posted, then success. Make
+# both statuses required for master in a branch ruleset, and GitHub will not
+# merge a pull request whose latest push has not been reviewed by both.
 #
+# ChatGPT:
 # A comment counts as the review of the head commit only if
 # - its first line is the review's heading ("Automated ChatGPT review" in
 #   bold or as a Markdown heading, with or without a suffix such as the model
@@ -11,7 +12,14 @@
 # - one of its lines is exactly the marker naming the current head:
 #   <!-- usrds-automated-review:<head sha>:<base sha> -->
 # A review of an earlier commit, or a reply that quotes a review, does not
-# count: every push needs its own review. After a pull request is retargeted
+# count: every push needs its own review.
+#
+# Gemini (Antigravity): a comment counts as its review of the head commit
+# only if its first line is its heading ("Automated review by Antigravity
+# (Gemini)", optionally quoted or in italics) and one of its lines is exactly
+#   <!-- antigravity-pr-review:<owner>/<repo>:<PR number>:<head sha> -->
+#
+# For both: after a pull request is retargeted
 # to another branch, only a review posted after the retarget counts.
 #
 # The marker's second sha (the revision the review was read against) is not
@@ -87,6 +95,16 @@ jobs:
               return (heading.test(first) || anyMarker.test(first)) &&
                 lines.some(l => headMarker.test(l));
             };
+            const geminiHeading = /^(>\s*)?[*_]*Automated review by Antigravity \(Gemini\)/;
+            const geminiMarker = new RegExp(
+              `^<!-- antigravity-pr-review:${owner}/${repo}:${number}:${sha} -->$`, "i"
+            );
+            const isGeminiReview = body => {
+              const lines = body.split(/\r?\n/).map(l => l.trim()).filter(l => l);
+              if (lines.length === 0) return false;
+              return geminiHeading.test(lines[0]) &&
+                lines.some(l => geminiMarker.test(l));
+            };
 
             // After a retarget, only a review posted later counts.
             const events = await github.paginate(
@@ -99,17 +117,22 @@ jobs:
             const since = retargets.length ? Math.max(...retargets) : 0;
 
             const trusted = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
-            const reviewed = comments.some(c =>
+            const reviewedBy = test => comments.some(c =>
               trusted.has(c.author_association) &&
-              isReview(c.body || "") && Date.parse(c.created_at) > since
+              test(c.body || "") && Date.parse(c.created_at) > since
             );
 
-            await github.rest.repos.createCommitStatus({
-              owner, repo, sha,
-              context: "ChatGPT review",
-              state: reviewed ? "success" : "pending",
-              description: reviewed
-                ? `Reviewed ${sha.slice(0, 7)}`
-                : `Waiting for the review of ${sha.slice(0, 7)}`
-            });
-            core.info(`PR #${number} at ${sha}: ${reviewed ? "reviewed" : "waiting"}`);
+            for (const [context, test] of [
+              ["ChatGPT review", isReview],
+              ["Gemini review", isGeminiReview]
+            ]) {
+              const reviewed = reviewedBy(test);
+              await github.rest.repos.createCommitStatus({
+                owner, repo, sha, context,
+                state: reviewed ? "success" : "pending",
+                description: reviewed
+                  ? `Reviewed ${sha.slice(0, 7)}`
+                  : `Waiting for the review of ${sha.slice(0, 7)}`
+              });
+              core.info(`PR #${number} at ${sha}: ${context} ${reviewed ? "reviewed" : "waiting"}`);
+            }

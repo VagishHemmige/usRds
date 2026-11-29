@@ -63,3 +63,8 @@
   their labels, merges coverage spans nested inside earlier ones, stops when
   coverage dates are not `Date`s, and warns about patients missing from the
   payer history it loads (#5).
+
+* `verify_medicare_primary()` now works with dplyr 1.1.1 to 1.1.3, which
+  DESCRIPTION allows: its coverage join no longer passes `dplyr::between()`
+  to `join_by()`, which accepts namespaced helpers only from dplyr 1.1.4.
+  Results are unchanged.

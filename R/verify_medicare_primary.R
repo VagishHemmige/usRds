@@ -335,13 +335,13 @@ verify_medicare_primary <- function(
   patients_clean <- dplyr::left_join(
     df,
     medicare_history,
+    # Two inequalities rather than dplyr::between(): join_by() accepts
+    # namespaced helpers only from dplyr 1.1.4, and DESCRIPTION allows 1.1.1.
+    # Both bounds are inclusive, as with between().
     dplyr::join_by(
       "USRDS_ID",
-      dplyr::between(
-        ".index_date",
-        "usrds_package_medicare_begdate",
-        "usrds_package_medicare_enddate"
-      )
+      ".index_date" >= "usrds_package_medicare_begdate",
+      ".index_date" <= "usrds_package_medicare_enddate"
     ),
     relationship = "many-to-one"
   )

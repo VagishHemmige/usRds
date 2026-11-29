@@ -2,9 +2,10 @@
 
 Given a data frame of claims created with a `get_*_ICD` command, this
 function finds, for each patient, the claim that establishes the
-diagnosis: the first inpatient claim, or the second claim of any other
-type, using the `HCFASAF` variable to classify claims as inpatient or
-not. Patients whose claims never meet that rule are dropped.
+diagnosis: the first inpatient claim, or a claim of any other type on a
+second, later day, using the `HCFASAF` variable to classify claims as
+inpatient or not. Patients whose claims never meet that rule are
+dropped.
 
 ## Usage
 
@@ -14,7 +15,9 @@ establish_dx_date(
   diagnosis_established = "diagnosis",
   date_as = c("confirming", "first"),
   window_days = Inf,
-  inpatient_types = c("Inpatient", "Inpatient (REBUS)")
+  inpatient_types = c("Inpatient", "Inpatient (REBUS)"),
+  count_by = c("days", "rows"),
+  on_missing_date = c("warn", "error", "ignore")
 )
 ```
 
@@ -43,7 +46,9 @@ establish_dx_date(
   The largest number of days between a claim of another type and the
   claim before it for the pair to establish the diagnosis. `Inf` (the
   default) sets no limit. An inpatient claim establishes the diagnosis
-  on its own, whatever the window.
+  on its own, whatever the window. With `count_by = "days"`, two days
+  are at least 1 day apart, so `window_days = 0` lets only inpatient
+  claims establish the diagnosis.
 
 - inpatient_types:
 
@@ -51,10 +56,46 @@ establish_dx_date(
   includes `"Inpatient (REBUS)"`, code `M` in older files, which
   Appendix C 2025 (`$HCFASAF.`) describes as an inpatient stay.
 
+- count_by:
+
+  How claims of other types are counted. `"days"` (the default) counts
+  distinct `CLM_FROM` dates, so the second claim must be on a later day,
+  and `window_days` is the gap between two consecutive days with a
+  claim. `"rows"` counts every row, so two rows on the same day
+  establish the diagnosis.
+
+- on_missing_date:
+
+  What to do with claim rows whose `CLM_FROM` is missing. They are
+  always left out, because they cannot be placed in time. `"warn"` (the
+  default) says how many rows were left out and how many patients with
+  such a row got no diagnosis date; `"error"` stops instead; `"ignore"`
+  leaves them out silently. One claim can give several rows (one per
+  diagnosis position or line item), so the count is of rows, not claims.
+
 ## Value
 
 A data frame filtered to keep the claim which establishes that a
 diagnosis has been made
+
+## Details
+
+By default, rows on the same day count once, so several rows from one
+visit (diagnosis positions or line items) cannot meet the two-claim rule
+on their own. The separate-dates criterion is drawn from Naik et al.
+2016 ([doi:10.1111/tri.12711](https://doi.org/10.1111/tri.12711) ,
+Methods, "Infection event definitions"), who required one inpatient
+claim or outpatient claims on two distinct dates. Here every row whose
+`HCFASAF` is not in `inpatient_types` counts towards the two days,
+including rows with a missing `HCFASAF`; to reproduce a published
+definition that limits the claim settings, filter `df` first.
+`count_by = "rows"` counts every row, as this function did before the
+option was added.
+
+With `date_as = "first"` and the default `window_days = Inf`, the date
+returned can be a claim recorded years before the claim that confirms
+the diagnosis. Set a finite `window_days` when dating the diagnosis at
+the first claim.
 
 ## Examples
 

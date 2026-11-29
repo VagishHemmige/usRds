@@ -18,25 +18,22 @@
 #' @param unit What one row is, singular ("claim", "line item"), for the
 #'   message.
 #' @param report If `TRUE`, give a message (class `usRds_dropped_payments`)
-#'   with the count dropped and the count read. Counts only, never IDs.
+#'   with the count dropped and the count selected (by year and patient,
+#'   before this filter). Counts only, never IDs.
 #' @noRd
 .drop_missing_payments <- function(df, col, unit, report) {
   missing <- is.na(df[[col]])
   if (report) {
     n_dropped <- sum(missing)
-    n_read <- length(missing)
-    units <- if (n_read == 1) unit else paste0(unit, "s")
+    n_selected <- length(missing)
+    units <- if (n_selected == 1) unit else paste0(unit, "s")
     cli::cli_inform(
-      if (n_dropped == 0) {
-        "No {unit}s had a missing {.field {col}}; none dropped."
-      } else {
-        "Dropped {n_dropped} of {n_read} {units} with a missing
-        {.field {col}}."
-      },
+      "Dropped {n_dropped} of {n_selected} {units} with a missing
+      {.field {col}}.",
       class = "usRds_dropped_payments"
     )
   }
-  dplyr::filter(df, !is.na(.data[[col]]))
+  dplyr::filter(df, !.env$missing)
 }
 
 #' Stop unless a value is a single TRUE or FALSE

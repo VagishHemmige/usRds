@@ -71,9 +71,10 @@
 #'   payment of zero (#54). This matches `get_PS_REV_costs()`, which drops
 #'   lines with a missing `PMTAMT`.
 #' @param report_dropped If `TRUE`, print a message giving how many claims
-#'   were dropped for a missing `CLM_PMT_AMT`, out of how many read. `FALSE`
-#'   (the default) prints nothing. Has no effect when `remove_missing_values`
-#'   is `FALSE`.
+#'   were dropped for a missing `CLM_PMT_AMT`, out of how many were selected
+#'   by `years` and `usrds_ids` (both counts, even when none is dropped).
+#'   `FALSE` (the default) prints nothing. Has no effect when
+#'   `remove_missing_values` is `FALSE`.
 #'
 #' @return A data frame with one row per Physician/Supplier claim. Column
 #'   descriptions are from Appendix B of the 2025 Researcher's Guide

@@ -43,3 +43,10 @@
     Message
       Dropped 0 of 1 claim with a missing CLM_PMT_AMT.
 
+# get_PS_REV_costs() reads "." as a missing amount and keeps zero and negative ones (#54)
+
+    Code
+      dropped <- readr_quiet(get_PS_REV_costs(years = 2010, report_dropped = TRUE))
+    Message
+      Dropped 1 of 3 line items with a missing PMTAMT.
+

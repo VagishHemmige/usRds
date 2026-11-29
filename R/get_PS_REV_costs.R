@@ -27,7 +27,22 @@
       dplyr::mutate(CLM_THRU = lubridate::as_date(.data$CLM_THRU)) |>
       dplyr::collect()
   } else if (file_suffix == "csv") {
-    readr::read_csv(file_path, show_col_types = FALSE) |>
+    # Amounts are read as numbers, with "." (SAS missing) as NA, as in
+    # get_PS_CLM_costs(), so a missing payment is NA and an unreadable one is
+    # reported by readr.
+    header <- names(readr::read_csv(file_path, n_max = 0, show_col_types = FALSE))
+    amount_cols <- header[
+      toupper(header) %in%
+        setdiff(variablelist, c("USRDS_ID", "HCFASAF", "CLM_FROM", "CLM_THRU"))
+    ]
+    col_types <- readr::cols(.default = readr::col_guess())
+    col_types$cols[amount_cols] <- rep(list(readr::col_double()), length(amount_cols))
+    readr::read_csv(
+      file_path,
+      col_types = col_types,
+      na = c("", "NA", "."),
+      show_col_types = FALSE
+    ) |>
       dplyr::rename_with(toupper) |>
       .filter_in("USRDS_ID", usrds_ids) |>
       dplyr::select(dplyr::all_of(variablelist)) |>
@@ -60,11 +75,7 @@
 #'   were dropped for a missing `PMTAMT`, out of how many were selected by
 #'   `years` and `usrds_ids` (both counts, even when none is dropped). `FALSE`
 #'   (the default) prints nothing. Has no effect when `remove_missing_values`
-#'   is `FALSE`. The count uses values read as missing (`NA`). The CSV reader
-#'   has no rule yet for SAS's `"."`: if readr reads `PMTAMT` as text, a
-#'   `"."` is kept and not counted; if it reads the column as numbers, a
-#'   `"."` becomes `NA` with a parsing warning and is dropped and counted.
-#'   Check readr's warnings when matching the count to the raw file.
+#'   is `FALSE`.
 #'
 #' @return A data frame with one row per Physician/Supplier claim line.
 #'   Column descriptions are from Appendix B of the 2025 Researcher's Guide

@@ -184,11 +184,12 @@ all.equal(
 - `get_IN_REV_costs()` returns neither the revenue center code
   ([#112](https://github.com/VagishHemmige/usRds/issues/112)) nor `CLM_THRU`
   ([#66](https://github.com/VagishHemmige/usRds/issues/66)).
-- `get_PS_CLM_costs(remove_missing_values = )` has no effect: claims with a
-  missing payment are kept
-  ([#54](https://github.com/VagishHemmige/usRds/issues/54)).
-  `get_PS_REV_costs()` drops lines with a missing `PMTAMT` unless
-  `remove_missing_values = FALSE`.
+- `get_PS_CLM_costs()` and `get_PS_REV_costs()` drop claims or lines with a
+  missing payment (`CLM_PMT_AMT`, `PMTAMT`) unless
+  `remove_missing_values = FALSE`; `report_dropped = TRUE` prints how many
+  were dropped ([#54](https://github.com/VagishHemmige/usRds/issues/54)).
+  In CSV files, `get_PS_REV_costs()` does not yet read SAS's `"."` as a
+  missing `PMTAMT`.
 - DME claims have claim type code `E`, which shows as `NA` in `HCFASAF`
   ([#27](https://github.com/VagishHemmige/usRds/issues/27)).
 - The package's file tables stop at 2021 (2022 Q1 for inpatient claims).

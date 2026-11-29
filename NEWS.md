@@ -41,7 +41,7 @@
 
 * `get_PS_CLM_costs()` and `get_PS_REV_costs()` gain `report_dropped`: when
   `TRUE`, a message says how many claims or line items were dropped for a
-  missing payment, out of how many read (#54).
+  missing payment, out of how many were selected (#54).
 
 * New `prepare_medicare_coverage()` builds the Medicare-primary coverage
   spells from the payer history once. Passing its result to

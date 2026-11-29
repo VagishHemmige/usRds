@@ -57,9 +57,12 @@
 #' @param remove_missing_values If `TRUE` (the default), drop line items whose
 #'   `PMTAMT` is missing.
 #' @param report_dropped If `TRUE`, print a message giving how many line items
-#'   were dropped for a missing `PMTAMT`, out of how many read. `FALSE` (the
-#'   default) prints nothing. Has no effect when `remove_missing_values` is
-#'   `FALSE`.
+#'   were dropped for a missing `PMTAMT`, out of how many were selected by
+#'   `years` and `usrds_ids` (both counts, even when none is dropped). `FALSE`
+#'   (the default) prints nothing. Has no effect when `remove_missing_values`
+#'   is `FALSE`. Only values read as missing count: the CSV reader does not
+#'   yet treat SAS's `"."` as missing, so such a value is neither dropped nor
+#'   counted.
 #'
 #' @return A data frame with one row per Physician/Supplier claim line.
 #'   Column descriptions are from Appendix B of the 2025 Researcher's Guide

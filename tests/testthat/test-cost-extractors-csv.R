@@ -169,7 +169,7 @@ test_that("get_PS_REV_costs(report_dropped = TRUE) counts the lines it drops (#5
   expect_equal(result$PMTAMT, c(40, 24), ignore_attr = "label")
 })
 
-test_that("report_dropped says so when no payment is missing (#54)", {
+test_that("report_dropped gives both counts when nothing is dropped (#54)", {
   rows <- ps_clm_rows()
   local_cost_csv("ps_clm_2013", 2013, rows)
   readr_quiet <- function(code) {
@@ -180,6 +180,10 @@ test_that("report_dropped says so when no payment is missing (#54)", {
 
   expect_snapshot(result <- readr_quiet(get_PS_CLM_costs(years = 2013, report_dropped = TRUE)))
   expect_equal(nrow(result), 3)
+  expect_snapshot(none <- readr_quiet(get_PS_CLM_costs(
+    years = 2013, usrds_ids = 99, report_dropped = TRUE
+  )))
+  expect_equal(nrow(none), 0)
 })
 
 test_that("get_PS_REV_costs() keeps only the requested patients", {

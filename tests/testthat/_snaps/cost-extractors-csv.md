@@ -20,10 +20,18 @@
     Message
       Dropped 1 of 3 line items with a missing PMTAMT.
 
-# report_dropped says so when no payment is missing (#54)
+# report_dropped gives both counts when nothing is dropped (#54)
 
     Code
       result <- readr_quiet(get_PS_CLM_costs(years = 2013, report_dropped = TRUE))
     Message
-      No claims had a missing CLM_PMT_AMT; none dropped.
+      Dropped 0 of 3 claims with a missing CLM_PMT_AMT.
+
+---
+
+    Code
+      none <- readr_quiet(get_PS_CLM_costs(years = 2013, usrds_ids = 99,
+        report_dropped = TRUE))
+    Message
+      Dropped 0 of 0 claims with a missing CLM_PMT_AMT.
 

@@ -67,4 +67,4 @@
 * `verify_medicare_primary()` now works with dplyr 1.1.1 to 1.1.3, which
   DESCRIPTION allows: its coverage join no longer passes `dplyr::between()`
   to `join_by()`, which accepts namespaced helpers only from dplyr 1.1.4.
-  Results are unchanged.
+  Results are unchanged (#5).

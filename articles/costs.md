@@ -207,9 +207,5 @@ all.equal(
   unless `remove_missing_values = FALSE`; `report_dropped = TRUE` prints
   how many were dropped
   ([\#54](https://github.com/VagishHemmige/usRds/issues/54)). In CSV
-  files,
-  [`get_PS_REV_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_REV_costs.md)
-  has no rule yet for SAS’s `"."`: a `"."` in `PMTAMT` may be kept as
-  text or read as missing, depending on how readr guesses the column’s
-  type.
+  files, both read SAS’s `"."` as a missing amount.
 - The package’s file tables stop at 2021 (2022 Q1 for inpatient claims).

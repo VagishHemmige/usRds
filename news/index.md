@@ -64,6 +64,15 @@
   line items were dropped for a missing payment, out of how many were
   selected ([\#54](https://github.com/VagishHemmige/usRds/issues/54)).
 
+- [`get_PS_REV_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_REV_costs.md)
+  reads CSV amounts (`SBMTCH`, `ALOWCH`, `PMTAMT`) as numbers, with
+  SAS’s `"."` as missing, as
+  [`get_PS_CLM_costs()`](https://vagishhemmige.github.io/usRds/reference/get_PS_CLM_costs.md)
+  does. Before, a `"."` in the rows readr sampled to guess the column’s
+  type made the column text, so `"."` payments were kept instead of
+  dropped as missing
+  ([\#54](https://github.com/VagishHemmige/usRds/issues/54)).
+
 - New
   [`prepare_medicare_coverage()`](https://vagishhemmige.github.io/usRds/reference/prepare_medicare_coverage.md)
   builds the Medicare-primary coverage spells from the payer history
@@ -93,4 +102,12 @@
   coverage spans nested inside earlier ones, stops when coverage dates
   are not `Date`s, and warns about patients missing from the payer
   history it loads
+  ([\#5](https://github.com/VagishHemmige/usRds/issues/5)).
+
+- [`verify_medicare_primary()`](https://vagishhemmige.github.io/usRds/reference/verify_medicare_primary.md)
+  now works with dplyr 1.1.1 to 1.1.3, which DESCRIPTION allows: its
+  coverage join no longer passes
+  [`dplyr::between()`](https://dplyr.tidyverse.org/reference/between.html)
+  to `join_by()`, which accepts namespaced helpers only from dplyr
+  1.1.4. Results are unchanged
   ([\#5](https://github.com/VagishHemmige/usRds/issues/5)).

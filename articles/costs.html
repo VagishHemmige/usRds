@@ -403,10 +403,7 @@ files), and the Physician/Supplier line beneficiary amounts (<a href="https://gi
 drop claims or lines with a missing payment (<code>CLM_PMT_AMT</code>,
 <code>PMTAMT</code>) unless <code>remove_missing_values = FALSE</code>;
 <code>report_dropped = TRUE</code> prints how many were dropped (<a href="https://github.com/VagishHemmige/usRds/issues/54" class="external-link">#54</a>). In CSV
-files, <code><a href="../reference/get_PS_REV_costs.html">get_PS_REV_costs()</a></code> has no rule yet for SAS’s
-<code>"."</code>: a <code>"."</code> in <code>PMTAMT</code> may be kept
-as text or read as missing, depending on how readr guesses the column’s
-type.</li>
+files, both read SAS’s <code>"."</code> as a missing amount.</li>
 <li>The package’s file tables stop at 2021 (2022 Q1 for inpatient
 claims).</li>
 </ul>

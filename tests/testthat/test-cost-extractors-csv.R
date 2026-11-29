@@ -184,6 +184,10 @@ test_that("report_dropped gives both counts when nothing is dropped (#54)", {
     years = 2013, usrds_ids = 99, report_dropped = TRUE
   )))
   expect_equal(nrow(none), 0)
+  expect_snapshot(one <- readr_quiet(get_PS_CLM_costs(
+    years = 2013, usrds_ids = 2, report_dropped = TRUE
+  )))
+  expect_equal(nrow(one), 1)
 })
 
 test_that("get_PS_REV_costs() keeps only the requested patients", {

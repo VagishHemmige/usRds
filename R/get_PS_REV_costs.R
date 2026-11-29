@@ -60,9 +60,11 @@
 #'   were dropped for a missing `PMTAMT`, out of how many were selected by
 #'   `years` and `usrds_ids` (both counts, even when none is dropped). `FALSE`
 #'   (the default) prints nothing. Has no effect when `remove_missing_values`
-#'   is `FALSE`. Only values read as missing count: the CSV reader does not
-#'   yet treat SAS's `"."` as missing, so such a value is neither dropped nor
-#'   counted.
+#'   is `FALSE`. The count uses values read as missing (`NA`). The CSV reader
+#'   has no rule yet for SAS's `"."`: if readr reads `PMTAMT` as text, a
+#'   `"."` is kept and not counted; if it reads the column as numbers, a
+#'   `"."` becomes `NA` with a parsing warning and is dropped and counted.
+#'   Check readr's warnings when matching the count to the raw file.
 #'
 #' @return A data frame with one row per Physician/Supplier claim line.
 #'   Column descriptions are from Appendix B of the 2025 Researcher's Guide

@@ -11,6 +11,48 @@
   dplyr::filter(df, .data[[col]] %in% .env$values)
 }
 
+#' Drop rows with a missing payment, optionally saying how many
+#'
+#' @param df A data frame.
+#' @param col Name of the payment column, as a string.
+#' @param unit What one row is, singular ("claim", "line item"), for the
+#'   message.
+#' @param report If `TRUE`, give a message (class `usRds_dropped_payments`)
+#'   with the count dropped and the count read. Counts only, never IDs.
+#' @noRd
+.drop_missing_payments <- function(df, col, unit, report) {
+  missing <- is.na(df[[col]])
+  if (report) {
+    n_dropped <- sum(missing)
+    n_read <- length(missing)
+    units <- if (n_read == 1) unit else paste0(unit, "s")
+    cli::cli_inform(
+      if (n_dropped == 0) {
+        "No {unit}s had a missing {.field {col}}; none dropped."
+      } else {
+        "Dropped {n_dropped} of {n_read} {units} with a missing
+        {.field {col}}."
+      },
+      class = "usRds_dropped_payments"
+    )
+  }
+  dplyr::filter(df, !is.na(.data[[col]]))
+}
+
+#' Stop unless a value is a single TRUE or FALSE
+#'
+#' @param x The value.
+#' @param arg Its argument name, for the error.
+#' @noRd
+.check_flag <- function(x, arg) {
+  if (!rlang::is_bool(x)) {
+    cli::cli_abort(
+      "{.arg {arg}} must be {.code TRUE} or {.code FALSE}.",
+      call = rlang::caller_env()
+    )
+  }
+}
+
 #' Convert claim date columns to Date, reporting values that cannot be read
 #'
 #' Columns that are already `Date` are kept, and date-times become dates.

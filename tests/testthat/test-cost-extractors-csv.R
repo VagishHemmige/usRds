@@ -78,6 +78,34 @@ test_that("get_PS_CLM_costs() drops claims with a missing payment by default (#5
   expect_equal(nrow(kept), 3)
 })
 
+test_that("get_PS_CLM_costs(report_dropped = TRUE) counts the claims it drops (#54)", {
+  rows <- ps_clm_rows()
+  rows$CLM_PMT_AMT[2] <- NA
+  local_cost_csv("ps_clm_2013", 2013, rows)
+  readr_quiet <- function(code) {
+    withCallingHandlers(code, message = function(m) {
+      if (!inherits(m, "usRds_dropped_payments")) invokeRestart("muffleMessage")
+    })
+  }
+
+  expect_snapshot(result <- readr_quiet(get_PS_CLM_costs(years = 2013, report_dropped = TRUE)))
+  expect_equal(result$USRDS_ID, c(1, 3), ignore_attr = "label")
+  expect_no_message(
+    readr_quiet(get_PS_CLM_costs(years = 2013)),
+    class = "usRds_dropped_payments"
+  )
+  expect_no_message(
+    readr_quiet(get_PS_CLM_costs(
+      years = 2013, remove_missing_values = FALSE, report_dropped = TRUE
+    )),
+    class = "usRds_dropped_payments"
+  )
+  expect_snapshot(
+    error = TRUE,
+    get_PS_CLM_costs(years = 2013, report_dropped = "yes")
+  )
+})
+
 test_that("get_PS_CLM_costs() output prorates and keeps its totals", {
   local_cost_csv("ps_clm_2013", 2013, ps_clm_rows())
 
@@ -127,6 +155,31 @@ test_that("get_PS_REV_costs() drops lines with a missing PMTAMT by default", {
 
   expect_equal(dropped$PMTAMT, c(40, 24), ignore_attr = "label")
   expect_equal(nrow(kept), 3)
+})
+
+test_that("get_PS_REV_costs(report_dropped = TRUE) counts the lines it drops (#54)", {
+  local_cost_csv("ps2010a", 2010, ps_line_rows())
+  readr_quiet <- function(code) {
+    withCallingHandlers(code, message = function(m) {
+      if (!inherits(m, "usRds_dropped_payments")) invokeRestart("muffleMessage")
+    })
+  }
+
+  expect_snapshot(result <- readr_quiet(get_PS_REV_costs(years = 2010, report_dropped = TRUE)))
+  expect_equal(result$PMTAMT, c(40, 24), ignore_attr = "label")
+})
+
+test_that("report_dropped says so when no payment is missing (#54)", {
+  rows <- ps_clm_rows()
+  local_cost_csv("ps_clm_2013", 2013, rows)
+  readr_quiet <- function(code) {
+    withCallingHandlers(code, message = function(m) {
+      if (!inherits(m, "usRds_dropped_payments")) invokeRestart("muffleMessage")
+    })
+  }
+
+  expect_snapshot(result <- readr_quiet(get_PS_CLM_costs(years = 2013, report_dropped = TRUE)))
+  expect_equal(nrow(result), 3)
 })
 
 test_that("get_PS_REV_costs() keeps only the requested patients", {

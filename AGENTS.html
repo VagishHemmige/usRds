@@ -110,6 +110,64 @@
 <li>Put fixes in their own commit, separate from the original change, so the history shows what the review changed.</li>
 <li>Reply on the PR, as your permissions allow, with one comment listing each finding, what you did about it, and the commit that did it.</li>
 </ul></div>
+<div class="section level2">
+<h2 id="names-used-by-the-shared-conventions">Names used by the shared conventions<a class="anchor" aria-label="anchor" href="#names-used-by-the-shared-conventions"></a></h2>
+<p>The shared section below refers to these usRds names.</p>
+<table class="table"><colgroup><col width="50%"><col width="50%"></colgroup><thead><tr><th>Name</th>
+<th>usRds</th>
+</tr></thead><tbody><tr><td>Namespace exceptions to <code>pkg::fun()</code>
+</td>
+<td>
+<code>utils::globalVariables(c(".data", ".env"))</code> in <code>R/zzz.R</code>; no <code>@importFrom</code>
+</td>
+</tr><tr><td>Condition helpers</td>
+<td>none; newer code calls <code><a href="https://cli.r-lib.org/reference/cli_abort.html" class="external-link">cli::cli_abort()</a></code>, <code><a href="https://cli.r-lib.org/reference/cli_abort.html" class="external-link">cli::cli_warn()</a></code> and <code><a href="https://cli.r-lib.org/reference/cli_abort.html" class="external-link">cli::cli_inform()</a></code> directly, older code base <code><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop()</a></code>, <code><a href="https://rdrr.io/r/base/warning.html" class="external-link">warning()</a></code> and <code><a href="https://rdrr.io/r/base/message.html" class="external-link">message()</a></code>
+</td>
+</tr><tr><td>Live or real-data check procedure</td>
+<td>“Running R”, and live tests guarded by <code>skip_if_not_live()</code>, which the maintainer runs</td>
+</tr></tbody></table><!-- Shared development conventions: keep this section identical in usRds,
+sRtr, CDCAtlas and CDCLocator. A change can start in any of them; raise it as
+an issue in the other three. Package names are in the table above. --></div>
+<div class="section level2">
+<h2 id="shared-development-conventions">Shared development conventions<a class="anchor" aria-label="anchor" href="#shared-development-conventions"></a></h2>
+<div class="section level3">
+<h3 id="writing">Writing<a class="anchor" aria-label="anchor" href="#writing"></a></h3>
+<ul><li>Use US English and sentence-case headings.</li>
+<li>Reader-facing documentation (README, help, messages, articles) does not mention GitHub issue or pull request numbers; NEWS.md keeps them, and working records such as this file may link decisions.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="code">Code<a class="anchor" aria-label="anchor" href="#code"></a></h3>
+<ul><li>Follow the tidyverse style guide where appropriate, with the base pipe (<code>|&gt;</code>) and <code>\()</code> for single-line anonymous functions. Do not make unrelated style or formatting changes; whether and how a change is formatted is set outside this section.</li>
+<li>In new or changed code, call functions from other packages as <code>pkg::fun()</code>. The namespace exceptions are in the table above.</li>
+<li>Refer to columns as <code>.data$col</code> in data-masking verbs and as strings in tidy-selection verbs; do not add column names to <code><a href="https://rdrr.io/r/utils/globalVariables.html" class="external-link">globalVariables()</a></code>.</li>
+<li>Where the table lists condition helpers, signal conditions with them and a <code>class</code>, and put a file path on its own line. Elsewhere, keep the package’s current conditions; adding classes or changing message layout is a separate decision.</li>
+<li>Write non-ASCII characters in R strings as <code>\u</code> escapes.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="tests">Tests<a class="anchor" aria-label="anchor" href="#tests"></a></h3>
+<ul><li>Tests for <code>R/{name}.R</code> go in <code>tests/testthat/test-{name}.R</code>, near related tests. Test bodies go inside <code>test_that()</code>; shared setup goes in <code>helper.R</code> or <code>helper-*.R</code>. File-level skip guards and generated tests are allowed where the package’s live-test procedure uses them.</li>
+<li>Write tests before the code: for a bug, a test that fails before the fix; for new behavior, tests that specify it. A change that keeps behavior needs no new test, but existing tests must still pass.</li>
+<li>Prefer specific expectations to <code>expect_true()</code> and <code>expect_false()</code> when a better one exists. Check the class of the package’s own conditions where it has classes. Do not snapshot messages whose wording depends on the locale.</li>
+<li>Do not mock another package’s namespace (<code>.package</code>). Mock a boundary in this package, or use a dependency’s public mocking API (such as <code><a href="https://httr2.r-lib.org/reference/with_mocked_responses.html" class="external-link">httr2::local_mocked_responses()</a></code>).</li>
+<li>Routine tests run offline. Live or real-data tests follow the package’s procedure in the table above.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a></h3>
+<ul><li>Export and document every user-facing function with roxygen2. An internal roxygen block uses <code>@noRd</code>. Wrap roxygen comments at 80 characters. Add new topics to <code>_pkgdown.yml</code> and run <code><a href="https://pkgdown.r-lib.org/reference/check_pkgdown.html" class="external-link">pkgdown::check_pkgdown()</a></code>.</li>
+<li>Before merge, the generated Rd files and NAMESPACE match the code: every new export and import is present. Regenerate them with <code>devtools::document()</code> in an isolated workspace, or with the <code>/document</code> PR comment (<code>.github/workflows/pr-commands.yaml</code>). An owner or member posts it only on a trusted PR from this repository, when a branch update is authorized: it runs the PR’s code and pushes a regeneration commit to the PR branch. If your roxygen2 is older than the version DESCRIPTION records (<code>Config/roxygen2/version</code>), commit only the Rd and NAMESPACE changes the change needs and leave the rest to <code>/document</code>. Exclude incidental churn (unrelated Rd files, that version field). <code>document-check</code> fails a PR whose generated files are out of date.</li>
+<li>NEWS.md gets no separate bullet for a fix to code that has not been released; correct that feature’s entry instead.</li>
+<li>AGENTS.md and the review files can become unlinked pkgdown pages; do not call them unpublished or private.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="git-and-issues">Git and issues<a class="anchor" aria-label="anchor" href="#git-and-issues"></a></h3>
+<ul><li>Commit messages use Markdown and are not wrapped. Put <code>Fixes #num.</code> on its own line only when the commit should close that issue.</li>
+<li>Where the repository has issue forms, issues opened through the API give the same parts.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="live-and-real-data-checks">Live and real-data checks<a class="anchor" aria-label="anchor" href="#live-and-real-data-checks"></a></h3>
+<ul><li>A PR whose behavior depends on real data or a live service says what the offline tests established, what remains, and the exact commands for the maintainer, including article or vignette rebuilds when relevant. Note anything that may behave differently on Windows.</li>
+</ul><!-- End of shared development conventions. --></div>
+</div>
 </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

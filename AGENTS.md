@@ -235,3 +235,95 @@ When a reviewer, human or automated, comments on a PR you wrote:
   the history shows what the review changed.
 - Reply on the PR, as your permissions allow, with one comment listing
   each finding, what you did about it, and the commit that did it.
+
+## Names used by the shared conventions
+
+The shared section below refers to these usRds names.
+
+| Name | usRds |
+|----|----|
+| Namespace exceptions to `pkg::fun()` | `utils::globalVariables(c(".data", ".env"))` in `R/zzz.R`; no `@importFrom` |
+| Condition helpers | none; newer code calls [`cli::cli_abort()`](https://cli.r-lib.org/reference/cli_abort.html), [`cli::cli_warn()`](https://cli.r-lib.org/reference/cli_abort.html) and [`cli::cli_inform()`](https://cli.r-lib.org/reference/cli_abort.html) directly, older code base [`stop()`](https://rdrr.io/r/base/stop.html), [`warning()`](https://rdrr.io/r/base/warning.html) and [`message()`](https://rdrr.io/r/base/message.html) |
+| Live or real-data check procedure | “Running R”, and live tests guarded by `skip_if_not_live()`, which the maintainer runs |
+
+## Shared development conventions
+
+### Writing
+
+- Use US English and sentence-case headings.
+- Reader-facing documentation (README, help, messages, articles) does
+  not mention GitHub issue or pull request numbers; NEWS.md keeps them,
+  and working records such as this file may link decisions.
+
+### Code
+
+- Follow the tidyverse style guide where appropriate, with the base pipe
+  (`|>`) and `\()` for single-line anonymous functions. Do not make
+  unrelated style or formatting changes; whether and how a change is
+  formatted is set outside this section.
+- In new or changed code, call functions from other packages as
+  `pkg::fun()`. The namespace exceptions are in the table above.
+- Refer to columns as `.data$col` in data-masking verbs and as strings
+  in tidy-selection verbs; do not add column names to
+  [`globalVariables()`](https://rdrr.io/r/utils/globalVariables.html).
+- Where the table lists condition helpers, signal conditions with them
+  and a `class`, and put a file path on its own line. Elsewhere, keep
+  the package’s current conditions; adding classes or changing message
+  layout is a separate decision.
+- Write non-ASCII characters in R strings as `\u` escapes.
+
+### Tests
+
+- Tests for `R/{name}.R` go in `tests/testthat/test-{name}.R`, near
+  related tests. Test bodies go inside `test_that()`; shared setup goes
+  in `helper.R` or `helper-*.R`. File-level skip guards and generated
+  tests are allowed where the package’s live-test procedure uses them.
+- Write tests before the code: for a bug, a test that fails before the
+  fix; for new behavior, tests that specify it. A change that keeps
+  behavior needs no new test, but existing tests must still pass.
+- Prefer specific expectations to `expect_true()` and `expect_false()`
+  when a better one exists. Check the class of the package’s own
+  conditions where it has classes. Do not snapshot messages whose
+  wording depends on the locale.
+- Do not mock another package’s namespace (`.package`). Mock a boundary
+  in this package, or use a dependency’s public mocking API (such as
+  [`httr2::local_mocked_responses()`](https://httr2.r-lib.org/reference/with_mocked_responses.html)).
+- Routine tests run offline. Live or real-data tests follow the
+  package’s procedure in the table above.
+
+### Documentation
+
+- Export and document every user-facing function with roxygen2. An
+  internal roxygen block uses `@noRd`. Wrap roxygen comments at 80
+  characters. Add new topics to `_pkgdown.yml` and run
+  [`pkgdown::check_pkgdown()`](https://pkgdown.r-lib.org/reference/check_pkgdown.html).
+- Before merge, the generated Rd files and NAMESPACE match the code:
+  every new export and import is present. Regenerate them with
+  `devtools::document()` in an isolated workspace, or with the
+  `/document` PR comment (`.github/workflows/pr-commands.yaml`). An
+  owner or member posts it only on a trusted PR from this repository,
+  when a branch update is authorized: it runs the PR’s code and pushes a
+  regeneration commit to the PR branch. If your roxygen2 is older than
+  the version DESCRIPTION records (`Config/roxygen2/version`), commit
+  only the Rd and NAMESPACE changes the change needs and leave the rest
+  to `/document`. Exclude incidental churn (unrelated Rd files, that
+  version field). `document-check` fails a PR whose generated files are
+  out of date.
+- NEWS.md gets no separate bullet for a fix to code that has not been
+  released; correct that feature’s entry instead.
+- AGENTS.md and the review files can become unlinked pkgdown pages; do
+  not call them unpublished or private.
+
+### Git and issues
+
+- Commit messages use Markdown and are not wrapped. Put `Fixes #num.` on
+  its own line only when the commit should close that issue.
+- Where the repository has issue forms, issues opened through the API
+  give the same parts.
+
+### Live and real-data checks
+
+- A PR whose behavior depends on real data or a live service says what
+  the offline tests established, what remains, and the exact commands
+  for the maintainer, including article or vignette rebuilds when
+  relevant. Note anything that may behave differently on Windows.

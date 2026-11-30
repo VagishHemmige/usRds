@@ -47,15 +47,25 @@
 # PR the maintainer writes carries no author line. Editing the PR body re-runs
 # the gate.
 #
-# Trigger: pull_request_target runs the base branch's copy of this workflow,
-# so a PR that changes the gate is judged by the gate already on master. The
-# script only reads PR metadata and comments through the API; it never checks
-# out or runs code from the PR, and no PR field is interpolated into a shell.
+# Trigger: pull_request_target runs the default branch's copy of this
+# workflow (master's, even for a PR targeting another branch), so a PR that
+# changes the gate is judged by the gate already on master. The script only
+# reads PR metadata and comments through the API; it never checks out or runs
+# code from the PR, and no PR field is interpolated into a shell.
 # workflow_dispatch runs the copy on the branch it is started from; only
 # accounts with write access can start it.
 #
-# Each run first sets all three statuses to pending, then to their results, so
-# a run that fails part-way cannot leave an earlier success in place.
+# From 2 December 2026 GitHub blocks pull_request_target in public
+# repositories unless an Actions event policy allows it (Settings > Actions >
+# Policies, scoped to this workflow file). Without that policy, pushes and PR
+# body edits start no run; the statuses are still set when a review comment
+# arrives, so a new head stays unmergeable until then, but an edited author
+# line takes effect only at the next comment or workflow_dispatch.
+#
+# Each run first sets all three statuses to pending, then to their results.
+# Once those three pending writes have succeeded, a run that fails cannot leave
+# an earlier success in place. A run that fails before then (reading the PR,
+# or one of the pending writes) leaves the commit's statuses as they were.
 #
 # Tests: .github/gate-tests/ runs this script under Node with mocked GitHub
 # calls (review-gate-tests.yaml).
@@ -133,7 +143,8 @@ jobs:
                 owner, repo, sha, context, state, description
               });
 
-            // Pending first, so a run that fails below leaves no stale success.
+            // Pending first, so a run that fails after these writes leaves no
+            // stale success.
             for (const r of reviewers) {
               await setStatus(r.context, "pending", `Checking ${short}`);
             }
@@ -142,7 +153,15 @@ jobs:
 
             // The PR's author, from one line of its own in the body, outside
             // fenced code blocks (up to three leading spaces, as in Markdown).
-            const authorLine = /^ {0,3}<!--\s*pr-author\s*:\s*([A-Za-z]*)\s*-->\s*$/i;
+            // Every such line is counted before its name is checked, so an
+            // unknown name ("gpt-4") beside a known one still blocks the
+            // exemption.
+            const authorLine = /^ {0,3}<!--\s*pr-author\s*:(.*?)-->\s*$/i;
+            // Fences as in CommonMark: an opening backtick fence has no
+            // backtick after it; a closing fence uses the same character, is
+            // at least as long, and has nothing but spaces after it.
+            const fenceOpen = /^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$/;
+            const fenceClose = /^ {0,3}(`{3,}|~{3,})\s*$/;
             const findAuthor = () => {
               if (!trusted.has(pr.author_association)) {
                 return { key: null, why: `PR opened with association ${pr.author_association}` };
@@ -150,19 +169,21 @@ jobs:
               const found = [];
               let fence = null;
               for (const line of (pr.body || "").split(/\r?\n/)) {
-                const opener = line.match(/^ {0,3}(`{3,}|~{3,})/);
-                if (opener) {
-                  if (fence === null) {
-                    fence = opener[1];
-                  } else if (opener[1][0] === fence[0] &&
-                             opener[1].length >= fence.length) {
+                if (fence !== null) {
+                  const close = line.match(fenceClose);
+                  if (close && close[1][0] === fence[0] &&
+                      close[1].length >= fence.length) {
                     fence = null;
                   }
                   continue;
                 }
-                if (fence !== null) continue;
+                const open = line.match(fenceOpen);
+                if (open) {
+                  fence = open[1] ?? open[2];
+                  continue;
+                }
                 const m = line.match(authorLine);
-                if (m) found.push(m[1].toLowerCase());
+                if (m) found.push(m[1].trim().toLowerCase());
               }
               if (found.length === 0) return { key: null, why: "no author line" };
               if (found.length > 1) {

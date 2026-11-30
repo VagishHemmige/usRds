@@ -34,22 +34,28 @@ export function loadScript() {
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 // pr: the object pulls.get returns; comments and events: what the API lists;
-// failOn: name of a call that throws, to imitate an API error.
+// failOn: name of a call that throws, to imitate an API error
+// ("createCommitStatus" fails the first status write).
+// calls records every read with its parameters, so tests can check which
+// repository and pull request the script asked for.
 export async function runGate({
   script = loadScript(), owner, repo, payload, pr,
   comments = [], events = [], failOn = null
 }) {
   const statuses = [];
+  const calls = [];
   const log = [];
-  const call = (name, value) => async () => {
+  const call = (name, value) => async params => {
+    calls.push({ name, params });
     if (failOn === name) throw new Error(`mocked failure in ${name}`);
     return value;
   };
   const listComments = call("listComments", structuredClone(comments));
   const listEvents = call("listEvents", structuredClone(events));
+  const getPr = call("pulls.get", { data: structuredClone(pr) });
   const github = {
     rest: {
-      pulls: { get: async () => ({ data: structuredClone(pr) }) },
+      pulls: { get: getPr },
       issues: { listComments, listEvents },
       repos: {
         createCommitStatus: async s => {
@@ -79,5 +85,5 @@ export async function runGate({
   }
   const final = {};
   for (const s of statuses) final[s.context] = s;
-  return { statuses, final, log, error };
+  return { statuses, final, calls, log, error };
 }

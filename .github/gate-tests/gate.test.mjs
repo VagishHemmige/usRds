@@ -189,6 +189,23 @@ test("issue_comment and workflow_dispatch payloads find the PR", async () => {
   }
 });
 
+test("every read names this repository and this PR, for every payload", async () => {
+  for (const payload of [
+    { pull_request: { number: NUMBER } },
+    { issue: { number: NUMBER, pull_request: {} } },
+    { inputs: { pr: String(NUMBER) } }
+  ]) {
+    const r = await gate({ payload, comments: allHead() });
+    assert.deepEqual(r.calls.map(c => c.name), ["pulls.get", "listComments", "listEvents"]);
+    for (const { name, params } of r.calls) {
+      assert.equal(params.owner, OWNER, name);
+      assert.equal(params.repo, REPO, name);
+      assert.equal(params.pull_number ?? params.issue_number, NUMBER, name);
+    }
+    assert.ok(r.statuses.every(s => s.owner === OWNER && s.repo === REPO));
+  }
+});
+
 // Pending first -----------------------------------------------------------------
 
 test("each run sets all three statuses to pending before any result", async () => {
@@ -203,6 +220,15 @@ test("a run that fails after the reset leaves no success behind", async () => {
     const r = await gate({ comments: allHead(), failOn, pr: makePr({ body: "<!-- pr-author: claude -->" }) });
     assert.ok(r.error, failOn);
     assert.deepEqual(CONTEXTS.map(c => r.final[c]?.state), ["pending", "pending", "pending"], failOn);
+  }
+});
+
+test("a run that fails before the reset changes nothing (documented limit)", async () => {
+  // Earlier statuses on the commit, successes included, are left as they were.
+  for (const failOn of ["pulls.get", "createCommitStatus"]) {
+    const r = await gate({ comments: allHead(), failOn });
+    assert.ok(r.error, failOn);
+    assert.deepEqual(r.statuses, [], failOn);
   }
 });
 
@@ -267,9 +293,16 @@ test("author line ignored: untrusted opener, two lines, unknown name, code, pros
     [{ body: "<!-- pr-author: claude -->\n<!-- pr-author: gemini -->" }, "two names"],
     [{ body: "<!-- pr-author: claude -->\n<!-- pr-author: claude -->" }, "same twice"],
     [{ body: "<!-- pr-author: copilot -->" }, "unknown"],
+    [{ body: "<!-- pr-author: gpt-4 -->" }, "unknown, not letters"],
+    [{ body: "<!-- pr-author: claude -->\n<!-- pr-author: gpt-4 -->" }, "known and unknown"],
+    [{ body: "<!-- pr-author: claude_code -->\n<!-- pr-author: claude -->" }, "unknown first"],
+    [{ body: "<!-- pr-author: claude code -->" }, "unknown, two words"],
     [{ body: "<!-- pr-author: -->" }, "empty"],
     [{ body: "```\n<!-- pr-author: claude -->\n```" }, "fenced"],
     [{ body: "~~~~md\n<!-- pr-author: claude -->\n```\n~~~~" }, "tilde fence"],
+    [{ body: "```\nexample\n```md\n<!-- pr-author: claude -->\n```" }, "info string does not close"],
+    [{ body: "````\n```\n<!-- pr-author: claude -->\n````" }, "shorter fence does not close"],
+    [{ body: "```\n<!-- pr-author: claude -->" }, "unclosed fence"],
     [{ body: "    <!-- pr-author: claude -->" }, "indented code"],
     [{ body: "The line is `<!-- pr-author: claude -->`." }, "inline"],
     [{ body: "> <!-- pr-author: claude -->" }, "quoted"],
@@ -279,6 +312,12 @@ test("author line ignored: untrusted opener, two lines, unknown name, code, pros
     const r = await gate({ pr: makePr(prArgs) });
     assert.deepEqual(Object.values(states(r)), [waiting, waiting, waiting], label);
   }
+});
+
+test("a line with inline triple backticks does not open a fence", async () => {
+  const body = "```inline code``` starts this line.\n\n<!-- pr-author: claude -->";
+  const r = await gate({ pr: makePr({ body }) });
+  assert.deepEqual(states(r)["Claude review"], exempt("Claude"));
 });
 
 test("a fenced block that mentions the line does not hide the real one", async () => {

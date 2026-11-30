@@ -3,8 +3,8 @@
     "Review comments from VagishHemmige/usRds#138, trimmed to their first and",
     "last lines (\"[trimmed]\" marks the cut). Real comments unless 'source' says",
     "otherwise. The tests replace 'usrds-automated-review' and",
-    "'VagishHemmige/usRds' with the constants at the top of gate.test.mjs, so a",
-    "copy in another repository changes only those constants."
+    "'VagishHemmige/usRds' with the constants at the top of gate.test.mjs, so",
+    "the same fixtures serve another repository's copy."
   ],
   "chatgpt_head": {
     "source": "issuecomment-7264863046",

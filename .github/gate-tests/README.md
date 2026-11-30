@@ -12,8 +12,7 @@ node .github/gate-tests/mutate.mjs             # mutation check
 
 - `harness.mjs` extracts the script and supplies the mocks.
 - `gate.test.mjs` holds the cases. Its three constants at the top (owner,
-  repository and ChatGPT marker) are the only lines a copy in another
-  repository changes.
+  repository and ChatGPT marker) hold this repository's own values.
 - `fixtures/comments.json` holds review comments from VagishHemmige/usRds#138,
   trimmed to their first and last lines. Each entry's `source` says where it
   came from, and which entries were constructed or are synthetic.

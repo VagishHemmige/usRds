@@ -1,6 +1,7 @@
 // Tests for .github/workflows/chatgpt-review-gate.yaml. Run with
 //   node --test .github/gate-tests/
-// A copy in another repository changes only the three constants below.
+// The three constants below hold this repository's own values. Copies in
+// the sibling repositories may differ in other ways too, to suit their needs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -229,6 +230,16 @@ test("a run that fails before the reset changes nothing (documented limit)", asy
     const r = await gate({ comments: allHead(), failOn });
     assert.ok(r.error, failOn);
     assert.deepEqual(r.statuses, [], failOn);
+  }
+});
+
+test("a pending write that fails leaves only the earlier contexts reset", async () => {
+  // The contexts not yet reset keep their previous state (documented limit).
+  for (const [n, reset] of [[2, ["ChatGPT review"]], [3, ["ChatGPT review", "Gemini review"]]]) {
+    const r = await gate({ comments: allHead(), failOn: `createCommitStatus:${n}` });
+    assert.ok(r.error, String(n));
+    assert.deepEqual(r.statuses.map(s => [s.context, s.state]),
+      reset.map(c => [c, "pending"]), String(n));
   }
 });
 

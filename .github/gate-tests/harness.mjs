@@ -35,7 +35,8 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 // pr: the object pulls.get returns; comments and events: what the API lists;
 // failOn: name of a call that throws, to imitate an API error
-// ("createCommitStatus" fails the first status write).
+// ("createCommitStatus" fails the first status write, "createCommitStatus:2"
+// the second, and so on).
 // calls records every read with its parameters, so tests can check which
 // repository and pull request the script asked for.
 export async function runGate({
@@ -59,7 +60,10 @@ export async function runGate({
       issues: { listComments, listEvents },
       repos: {
         createCommitStatus: async s => {
-          if (failOn === "createCommitStatus") throw new Error("mocked failure");
+          const n = statuses.length + 1;
+          if (failOn === "createCommitStatus" || failOn === `createCommitStatus:${n}`) {
+            throw new Error(`mocked failure of status write ${n}`);
+          }
           statuses.push(s);
           return { data: {} };
         }

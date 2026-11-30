@@ -64,8 +64,9 @@
 #
 # Each run first sets all three statuses to pending, then to their results.
 # Once those three pending writes have succeeded, a run that fails cannot leave
-# an earlier success in place. A run that fails before then (reading the PR,
-# or one of the pending writes) leaves the commit's statuses as they were.
+# an earlier success in place. If reading the PR fails, no status changes. If
+# a pending write fails, the statuses already reset stay pending and the
+# others keep their previous state, which may be an earlier success.
 #
 # Tests: .github/gate-tests/ runs this script under Node with mocked GitHub
 # calls (review-gate-tests.yaml).

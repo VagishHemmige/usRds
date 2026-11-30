@@ -4,7 +4,8 @@ Apply [REVIEWING.md](REVIEWING.md) first; this file adds what only a pull
 request review needs.
 
 <!-- Shared review core: keep this file identical in usRds, sRtr, CDCAtlas
-and CDCLocator, apart from the package name in the title. -->
+and CDCLocator, apart from the package name in the title. A change can start
+in any of them; raise it as an issue in the other three. -->
 
 ## Comparison and follow-ups
 
@@ -32,7 +33,10 @@ call for it, and do not expand into an unrelated audit. Distinguish failures
 the PR introduces from existing ones by comparing with the target branch under
 equivalent conditions where feasible; otherwise say that attribution is
 uncertain. Report a specific gap when adequate validation is unavailable.
-Where the change touches them, check:
+Read all changed human-written code and the paths it affects, and name any
+changed file you did not review. Check a claimed fix on every similar path,
+not only the example shown. If the PR mixes a feature with unrelated changes,
+suggest splitting it. Where the change touches them, check:
 
 - Callers and return contracts: who calls the changed code, what they rely on
   (columns, types, attributes, classes, row counts), and joins downstream.

@@ -123,7 +123,9 @@ attachments that were not actually provided.
 
 What each assistant may commit, push, post, merge or delete is set by
 the maintainer outside this repository. Identify assistant authorship in
-the PR body so independent review can be routed correctly.
+the PR body with one line, `<!-- pr-author: claude -->` (or `chatgpt`,
+`gemini`), so independent review can be routed correctly; the review
+gate reads it.
 
 AGENTS.md and the review files are sufficient for routine work and
 reviews. Consult a specialized skill only when the change actually

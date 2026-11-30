@@ -32,7 +32,9 @@ the PR or issue, its milestone, linked issues and design records, and
 say what was omitted or truncated in what you read. A follow-up review
 of a PR or an issue covers what changed since the last review,
 reconciles earlier findings (noting partial fixes) and does not repeat
-resolved ones or treat every open issue as a new regression.
+resolved ones or treat every open issue as a new regression. Re-argue an
+unresolved or declined finding only with new material evidence;
+otherwise note once that it remains open.
 
 ### Independent first
 
@@ -95,7 +97,10 @@ checks; what remains for the maintainer on real files or live services
 (exact commands, including article or vignette rebuilds, aggregate
 output only); and material limits. Synthetic checks establish code
 behavior, not validity on real data. Never reproduce private
-conversations or restricted data.
+conversations or restricted data. An aggregate is not automatically
+safe: do not report one that, alone or combined with other published
+figures (for example by differencing), could reveal a small or
+suppressed cell.
 
 End with a one-line verdict scoped to what was reviewed. No findings
 does not mean formal approval, comprehensive correctness or real-data

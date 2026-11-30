@@ -267,12 +267,14 @@ an issue in the other three. Package names are in the table above. -->
 - Before merge, the generated Rd files and NAMESPACE match the code: every
   new export and import is present. Regenerate them with
   `devtools::document()` in an isolated workspace, or with the `/document`
-  PR comment, which an owner or member posts on a PR from this repository
-  when a branch update is authorized; it pushes a regeneration commit to the
-  PR branch. If your roxygen2 is older than `RoxygenNote`, commit only the
-  Rd and NAMESPACE changes the change needs and leave the rest to
-  `/document`. Exclude incidental churn (unrelated Rd files, `RoxygenNote`).
-  `document-check` fails a PR whose generated files are out of date.
+  PR comment (`.github/workflows/pr-commands.yaml`). An owner or member posts
+  it only on a trusted PR from this repository, when a branch update is
+  authorized: it runs the PR's code and pushes a regeneration commit to the
+  PR branch. If your roxygen2 is older than the version DESCRIPTION records
+  (`Config/roxygen2/version`), commit only the Rd and NAMESPACE changes the
+  change needs and leave the rest to `/document`. Exclude incidental churn
+  (unrelated Rd files, that version field). `document-check` fails a PR
+  whose generated files are out of date.
 - NEWS.md gets no separate bullet for a fix to code that has not been
   released; correct that feature's entry instead.
 - AGENTS.md and the review files can become unlinked pkgdown pages; do not

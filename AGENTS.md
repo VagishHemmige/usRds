@@ -211,7 +211,6 @@ The shared section below refers to these usRds names.
 | Namespace exceptions to `pkg::fun()` | `utils::globalVariables(c(".data", ".env"))` in `R/zzz.R`; no `@importFrom` |
 | Condition helpers | none; newer code calls `cli::cli_abort()`, `cli::cli_warn()` and `cli::cli_inform()` directly, older code base `stop()`, `warning()` and `message()` |
 | Live or real-data check procedure | "Running R", and live tests guarded by `skip_if_not_live()`, which the maintainer runs |
-| Generated Rd and NAMESPACE procedure | `devtools::document()` in isolation (see "Implementation and validation"), or the `/document` PR comment |
 
 <!-- Shared development conventions: keep this section identical in usRds,
 sRtr, CDCAtlas and CDCLocator. A change can start in any of them; raise it as
@@ -248,7 +247,9 @@ an issue in the other three. Package names are in the table above. -->
   tests. Test bodies go inside `test_that()`; shared setup goes in
   `helper.R` or `helper-*.R`. File-level skip guards and generated tests are
   allowed where the package's live-test procedure uses them.
-- For a reproducible bug, write a test that fails before the fix.
+- Write tests before the code: for a bug, a test that fails before the fix;
+  for new behavior, tests that specify it. A change that keeps behavior needs
+  no new test, but existing tests must still pass.
 - Prefer specific expectations to `expect_true()` and `expect_false()` when a
   better one exists. Check the class of the package's own conditions where it
   has classes. Do not snapshot messages whose wording depends on the locale.
@@ -264,8 +265,14 @@ an issue in the other three. Package names are in the table above. -->
   roxygen block uses `@noRd`. Wrap roxygen comments at 80 characters. Add new
   topics to `_pkgdown.yml` and run `pkgdown::check_pkgdown()`.
 - Before merge, the generated Rd files and NAMESPACE match the code: every
-  new export and import is present. Exclude incidental churn (unrelated Rd
-  files, `RoxygenNote`). How they are regenerated is in the table above.
+  new export and import is present. Regenerate them with
+  `devtools::document()` in an isolated workspace, or with the `/document`
+  PR comment, which an owner or member posts on a PR from this repository
+  when a branch update is authorized; it pushes a regeneration commit to the
+  PR branch. If your roxygen2 is older than `RoxygenNote`, commit only the
+  Rd and NAMESPACE changes the change needs and leave the rest to
+  `/document`. Exclude incidental churn (unrelated Rd files, `RoxygenNote`).
+  `document-check` fails a PR whose generated files are out of date.
 - NEWS.md gets no separate bullet for a fix to code that has not been
   released; correct that feature's entry instead.
 - AGENTS.md and the review files can become unlinked pkgdown pages; do not

@@ -90,7 +90,8 @@ practical impact, and a suggested fix. Use per-question dispositions for
 design issues. Use focused snippets when helpful. Do not report formatting or
 style unless it hurts readability or a check fails, and avoid unnecessary
 arguments, abstractions or process. List the methodological decisions
-together, so the maintainer can settle them in one place.
+together, after the severity groups, so the maintainer can settle them in one
+place.
 
 Then, briefly and kept separate: the assessment of other reviews; checks you
 executed (commands and results); observed CI; author-reported checks; what

@@ -245,11 +245,13 @@ test_that("verify_medicare_primary() keeps later spans after a missing end date 
     index_date = "index",
     lookback_days = 75,
     medicare_coverage_df = history,
-    coverage_start_variable = "coverage_start"
+    coverage_start_variable = "coverage_start",
+    coverage_end_variable = "coverage_end"
   )
 
   expect_true(result$medicare_primary_TF)
   expect_equal(result$coverage_start, as.Date("2010-01-01") + 9)
+  expect_equal(result$coverage_end, as.Date("2010-01-01") + 99)
 })
 
 test_that("verify_medicare_primary() keeps a spell with a missing end date inside it (#5)", {
@@ -269,9 +271,55 @@ test_that("verify_medicare_primary() keeps a spell with a missing end date insid
     index_date = "index",
     lookback_days = 60,
     medicare_coverage_df = history,
-    coverage_start_variable = "coverage_start"
+    coverage_start_variable = "coverage_start",
+    coverage_end_variable = "coverage_end"
   )
 
   expect_true(result$medicare_primary_TF)
   expect_equal(result$coverage_start, as.Date("2010-01-01"))
+  # From ChatGPT's review of #114 (Consider): an end of day 90 would also
+  # make the index eligible, so check the spell's end directly.
+  expect_equal(result$coverage_end, as.Date("2010-01-01") + 100)
+})
+
+test_that("verify_medicare_primary() is FALSE when every end date is missing (#5)", {
+  # From ChatGPT's review of #114 (Consider). A span with no end date covers
+  # no day at all, not even its start, so neither spell (days 0-? and 10-?)
+  # contains the index, however far back it starts.
+  history <- data.frame(
+    USRDS_ID = 1,
+    PAYER = "MPAB",
+    BEGDATE = as.Date("2010-01-01") + c(0, 10),
+    ENDDATE = as.Date(c(NA, NA))
+  )
+  patient <- data.frame(USRDS_ID = 1, index = as.Date("2010-01-01") + 90)
+
+  spells <- prepare_medicare_coverage(history)
+  expect_equal(spells$BEGDATE, as.Date("2010-01-01") + c(0, 10))
+  expect_equal(spells$ENDDATE, as.Date(c(NA, NA)))
+
+  result <- verify_medicare_primary(
+    patient,
+    index_date = "index",
+    lookback_days = 60,
+    medicare_coverage_df = history,
+    coverage_start_variable = "coverage_start",
+    coverage_end_variable = "coverage_end"
+  )
+
+  expect_false(result$medicare_primary_TF)
+  expect_equal(result$coverage_start, as.Date(NA))
+  expect_equal(result$coverage_end, as.Date(NA))
+
+  # Prepared coverage with missing ends gives the same result (Gemini on
+  # #150), which also checks that the disjointness check accepts them.
+  prepared <- verify_medicare_primary(
+    patient,
+    index_date = "index",
+    lookback_days = 60,
+    medicare_coverage_df = spells,
+    coverage_start_variable = "coverage_start",
+    coverage_end_variable = "coverage_end"
+  )
+  expect_equal(prepared, result)
 })

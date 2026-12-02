@@ -36,7 +36,7 @@
       create_usrds_cohort(df, "text", "end")
     Condition
       Error in `create_usrds_cohort()`:
-      ! Column `text` used for `start_date` must be a <Date> or <POSIXct> variable.
+      ! Column `text` used for `start_date` must be a date or date-time variable.
 
 # add_cohort_covariate() conditions
 
@@ -197,7 +197,7 @@
       finalize_usrds_cohort(cohort, baseline_date_variable = "text")
     Condition
       Error in `finalize_usrds_cohort()`:
-      ! Baseline date variable `text` must be of class <Date> or <POSIXct>.
+      ! Baseline date variable `text` must be a date or date-time variable.
 
 ---
 

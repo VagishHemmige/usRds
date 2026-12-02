@@ -34,7 +34,7 @@
 
   if (!inherits(col, c("Date", "POSIXct", "POSIXt"))) {
     cli::cli_abort(
-      "Column {.var {x}} used for {.arg {arg_name}} must be a {.cls Date} or {.cls POSIXct} variable.",
+      "Column {.var {x}} used for {.arg {arg_name}} must be a date or date-time variable.",
       call = call
     )
   }

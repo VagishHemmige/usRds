@@ -99,7 +99,7 @@ finalize_usrds_cohort <- function(USRDS_cohort, baseline_date_variable = NULL) {
 
     if (!inherits(x, c("Date", "POSIXct", "POSIXt"))) {
       cli::cli_abort(
-        "Baseline date variable {.var {baseline_date_variable}} must be of class {.cls Date} or {.cls POSIXct}."
+        "Baseline date variable {.var {baseline_date_variable}} must be a date or date-time variable."
       )
     }
 

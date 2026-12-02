@@ -24,7 +24,21 @@
 #'
 #' The check is read-only. It reads file names, and the first line of
 #' `.csv`, `.tsv` and `.txt` files to find column names. It does not read
-#' any other content, and it reports paths only.
+#' any other content, and reports paths only. It opens only files that are
+#' inside `path` once links are resolved, so a link, or a file in a linked
+#' folder, is not opened, and a folder scan leaves out files reached through
+#' a linked folder. On Windows, R cannot always resolve links (see
+#' [normalizePath()]), so there this boundary is not guaranteed.
+#'
+#' usRds also runs this check by itself, and warns about what it finds:
+#' when the package is attached (on the git repository containing the working
+#' directory), in [set_USRDS_wd()] (on the data folder) and in
+#' [convert_usrds_to_parquet()] (on the output folder). Each warning lists at
+#' most ten files. These checks only run inside a git repository and only
+#' look at the files git would commit; if git cannot list them, the check
+#' says so rather than scanning the folder. The check at attach is skipped
+#' during `R CMD check`. All three are turned off with
+#' `options(usRds.safety_check = FALSE)`.
 #'
 #' A clean result does not make a folder safe: data can sit in files with
 #' other names or formats. See the article "Data protection and security"
@@ -71,18 +85,48 @@ check_repo_for_usrds_data <- function(
     cli::cli_abort("{.arg quiet} must be TRUE or FALSE.")
   }
 
-  listing <- .project_files(path)
+  result <- .scan_for_usrds_data(path, id_columns)
+
+  if (!quiet) {
+    .report_usrds_data(result, path)
+  }
+
+  invisible(result)
+}
+
+# The scan behind check_repo_for_usrds_data() and the automatic checks: a
+# data frame of files that look like USRDS data, with a `scan` attribute.
+# With `git_only = TRUE` (the automatic checks) it never falls back to a
+# folder scan, which would include ignored files: if git cannot list the
+# files, it stops.
+.scan_for_usrds_data <- function(path, id_columns, git_only = FALSE) {
+  if (git_only) {
+    files <- .git_file_list(path)
+    if (is.null(files)) {
+      cli::cli_abort("git could not list the files in {.path {path}}.")
+    }
+    listing <- list(files = files, scan = "git")
+  } else {
+    listing <- .project_files(path)
+  }
   files <- listing$files
   files <- files[!grepl(
     "^tests/testthat/fixtures/(.*/)?synthetic-[^/]*$",
     files
   )]
 
+  # Name matching is vectorised: done file by file it took about 1 ms per
+  # file, which the check at attach repeats on every library() call.
+  usrds_name <- .is_usrds_file(
+    tolower(tools::file_path_sans_ext(basename(files)))
+  )
+  root <- normalizePath(path, winslash = "/", mustWork = TRUE)
   reasons <- vapply(
-    files,
-    function(file) .usrds_data_reason(file, path, id_columns),
-    character(1),
-    USE.NAMES = FALSE
+    seq_along(files),
+    function(i) {
+      .usrds_data_reason(files[i], path, id_columns, usrds_name[i], root)
+    },
+    character(1)
   )
   found <- !is.na(reasons)
   result <- data.frame(
@@ -93,68 +137,94 @@ check_repo_for_usrds_data <- function(
   result <- result[order(result$path), , drop = FALSE]
   rownames(result) <- NULL
   attr(result, "scan") <- listing$scan
-
-  if (!quiet) {
-    scope <- if (listing$scan == "git") {
-      "files git would commit"
-    } else {
-      "all files (not a git repository, or git not found)"
-    }
-    if (nrow(result) == 0) {
-      cli::cli_inform(c(
-        "v" = "No files that look like USRDS data in {.path {path}}.",
-        "i" = "Checked {length(files)} file{?s}: {scope}."
-      ))
-    } else {
-      # Braces in file names would be read as cli expressions; double them
-      # so each name prints as it is.
-      lines <- gsub("([{}])", "\\1\\1", paste0(result$path, ": ", result$reason))
-      names(lines) <- rep("*", length(lines))
-      cli::cli_warn(c(
-        "{nrow(result)} file{?s} in {.path {path}} may be USRDS data:",
-        lines,
-        "i" = "Checked {scope}.",
-        "i" = "Move these files outside the project, or list untracked ones in {.file .gitignore}.",
-        "i" = "{.file .gitignore} does not stop git tracking a file it already tracks; remove such files from git with {.code git rm --cached <file>}. Data already pushed needs separate remediation."
-      ))
-    }
-  }
-
-  invisible(result)
+  attr(result, "n_checked") <- length(files)
+  result
 }
 
-# Files to check, relative to `path`, and which listing produced them.
-.project_files <- function(path) {
-  git <- Sys.which("git")
-  if (nzchar(git)) {
-    inside <- suppressWarnings(system2(
-      git,
-      c("-C", shQuote(path), "rev-parse", "--is-inside-work-tree"),
-      stdout = TRUE,
-      stderr = FALSE
+# What check_repo_for_usrds_data() prints.
+.report_usrds_data <- function(result, path) {
+  n_checked <- attr(result, "n_checked")
+  scope <- if (attr(result, "scan") == "git") {
+    "files git would commit"
+  } else {
+    "all files (not a git repository, or git not found)"
+  }
+  if (nrow(result) == 0) {
+    cli::cli_inform(c(
+      "v" = "No files that look like USRDS data in {.path {path}}.",
+      "i" = "Checked {n_checked} file{?s}: {scope}."
     ))
-    if (identical(inside, "true")) {
-      # -z gives each path exactly, separated by NUL bytes; without it, git
-      # quotes paths with unusual characters. Paths are relative to `path`.
-      listing <- tempfile("usrds-ls-files-")
-      on.exit(unlink(listing), add = TRUE)
-      status <- suppressWarnings(system2(
-        git,
-        c(
-          "-C", shQuote(path), "ls-files", "-z", "--cached", "--others",
-          "--exclude-standard", "--", "."
-        ),
-        stdout = listing,
-        stderr = FALSE
-      ))
-      if (identical(as.integer(status), 0L)) {
-        return(list(files = .split_nul(listing), scan = "git"))
-      }
-    }
+  } else {
+    lines <- .usrds_data_lines(result)
+    cli::cli_warn(c(
+      "{nrow(result)} file{?s} in {.path {path}} may be USRDS data:",
+      lines,
+      "i" = "Checked {scope}.",
+      "i" = "Move these files outside the project, or list untracked ones in {.file .gitignore}.",
+      "i" = "{.file .gitignore} does not stop git tracking a file it already tracks; remove such files from git with {.code git rm --cached <file>}. Data already pushed needs separate remediation."
+    ))
+  }
+  invisible(NULL)
+}
+
+# Files to check, relative to `path`, and which listing produced them: git's
+# list when it gives one, otherwise every file in the folder.
+.project_files <- function(path) {
+  files <- .git_file_list(path)
+  if (!is.null(files)) {
+    return(list(files = files, scan = "git"))
   }
   files <- list.files(path, recursive = TRUE, all.files = TRUE, no.. = TRUE)
   files <- files[!grepl("(^|/)\\.git/", files)]
-  list(files = files, scan = "folder")
+  # list.files() follows linked folders; leave out what they reach, so files
+  # outside the folder are neither reported nor opened.
+  root <- normalizePath(path, winslash = "/", mustWork = TRUE)
+  inside <- vapply(
+    files,
+    function(f) .resolves_inside(file.path(path, f), root, allow_link = TRUE),
+    logical(1),
+    USE.NAMES = FALSE
+  )
+  list(files = files[inside], scan = "folder")
+}
+
+# The files git would commit under `path`, relative to it: tracked files and
+# untracked files that .gitignore does not exclude. NULL when git is not
+# installed, `path` is not in a work tree, or the listing fails.
+.git_file_list <- function(path) {
+  git <- Sys.which("git")
+  if (!nzchar(git)) {
+    return(NULL)
+  }
+  # Forward slashes and no trailing separator, so the quoted path survives
+  # the Windows command line (a trailing backslash would escape the quote).
+  path <- normalizePath(path, winslash = "/", mustWork = TRUE)
+  inside <- suppressWarnings(system2(
+    git,
+    c("-C", shQuote(path), "rev-parse", "--is-inside-work-tree"),
+    stdout = TRUE,
+    stderr = FALSE
+  ))
+  if (!identical(inside, "true")) {
+    return(NULL)
+  }
+  # -z gives each path exactly, separated by NUL bytes; without it, git
+  # quotes paths with unusual characters. Paths are relative to `path`.
+  listing <- tempfile("usrds-ls-files-")
+  on.exit(unlink(listing), add = TRUE)
+  status <- suppressWarnings(system2(
+    git,
+    c(
+      "-C", shQuote(path), "ls-files", "-z", "--cached", "--others",
+      "--exclude-standard", "--", "."
+    ),
+    stdout = listing,
+    stderr = FALSE
+  ))
+  if (!identical(as.integer(status), 0L)) {
+    return(NULL)
+  }
+  .split_nul(listing)
 }
 
 # The NUL-separated UTF-8 paths in `file`.
@@ -183,19 +253,21 @@ check_repo_for_usrds_data <- function(
 )
 .usrds_header_types <- c("csv", "tsv", "txt")
 
-# Why `file` looks like USRDS data, or NA.
-.usrds_data_reason <- function(file, path, id_columns) {
+# Why `file` looks like USRDS data, or NA. `usrds_name` says whether its
+# name, without extension, is a USRDS file name; `root` is `path` resolved.
+.usrds_data_reason <- function(file, path, id_columns, usrds_name, root) {
   extension <- tolower(tools::file_ext(file))
   if (extension %in% .usrds_data_types) {
     return(paste0("data file type (.", extension, ")"))
   }
-  if (extension %in% .usrds_named_types) {
-    root <- tolower(tools::file_path_sans_ext(basename(file)))
-    if (.is_usrds_file(root)) {
-      return("USRDS file name")
-    }
+  if (extension %in% .usrds_named_types && usrds_name) {
+    return("USRDS file name")
   }
-  if (extension %in% .usrds_header_types) {
+  # Only files that resolve to a place inside the folder are opened. A link,
+  # or a file under a linked folder, can point anywhere; git commits the
+  # link, not its target.
+  if (extension %in% .usrds_header_types &&
+    .resolves_inside(file.path(path, file), root)) {
     header <- .header_columns(file.path(path, file))
     hit <- id_columns[toupper(id_columns) %in% toupper(header)]
     if (length(hit) > 0) {
@@ -203,6 +275,32 @@ check_repo_for_usrds_data <- function(
     }
   }
   NA_character_
+}
+
+# TRUE when `file` resolves to a path inside `root` (already resolved) and,
+# unless `allow_link`, is not itself a link. normalizePath() resolves links
+# in every folder of the path, so a file reached through a linked folder
+# resolves outside `root`. Anything that cannot be resolved is FALSE. On
+# Windows, normalizePath() can fall back to a path it has not resolved
+# (see its help page), so a link it cannot resolve may still pass.
+.resolves_inside <- function(file, root, allow_link = FALSE) {
+  if (!allow_link && isTRUE(nzchar(Sys.readlink(file)))) {
+    return(FALSE)
+  }
+  resolved <- tryCatch(
+    normalizePath(file, winslash = "/", mustWork = TRUE),
+    error = function(e) NA_character_,
+    warning = function(w) NA_character_
+  )
+  if (is.na(resolved)) {
+    return(FALSE)
+  }
+  prefix <- paste0(sub("/$", "", root), "/")
+  if (.Platform$OS.type == "windows") {
+    startsWith(tolower(resolved), tolower(prefix))
+  } else {
+    startsWith(resolved, prefix)
+  }
 }
 
 # Column names from the first line of a delimited text file.

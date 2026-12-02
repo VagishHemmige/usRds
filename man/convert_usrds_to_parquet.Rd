@@ -20,6 +20,11 @@ Invisibly returns a tibble with source and target file paths.
 Converts all \code{.csv} and \code{.sas7bdat} files under a source directory into \code{.parquet}
 files, preserving relative folder structure. Uses Arrow to read and convert data.
 }
+\details{
+If \code{target_dir} is inside a git repository, the function warns when git
+would commit the files it wrote (see \code{\link[=check_repo_for_usrds_data]{check_repo_for_usrds_data()}}). Turn
+this off with \code{options(usRds.safety_check = FALSE)}.
+}
 \examples{
 \dontrun{
 # Needs USRDS files; writes only to target_dir

@@ -25,6 +25,11 @@
 #' example some, but not all, of the 2007 institutional files), the years and
 #' missing files are reported.
 #'
+#' **Data safety.** If `path` is inside a git repository, `set_USRDS_wd()`
+#' warns when git would commit files in it that look like USRDS data (see
+#' [check_repo_for_usrds_data()]). The check reads file names and header
+#' lines only. Turn it off with `options(usRds.safety_check = FALSE)`.
+#'
 #' @param path Path to the USRDS data folder
 #' @param permanent Logical; if TRUE, appends the setting to `.Renviron` for persistence
 #' @param format_preference Character vector of formats to use, most preferred
@@ -73,6 +78,10 @@ set_USRDS_wd <- function(
     ))
   }
   normalized <- normalizePath(path, winslash = "/", mustWork = TRUE)
+
+  # Before anything changes, so a finding promoted to an error (warn = 2)
+  # leaves USRDS_WD, .Renviron and the file map as they were.
+  .check_folder_not_committed(normalized, "USRDS data folder")
 
   # Set for current session
   Sys.setenv(USRDS_WD = normalized)

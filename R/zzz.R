@@ -10,6 +10,13 @@ utils::globalVariables(c(".data", ".env"))
   }
 }
 
+# The read-only data-safety check runs on attach, not on load, so loading
+# the namespace stays silent (R/data_safety_check.R).
+#' @noRd
+.onAttach <- function(libname, pkgname) {
+  .usrds_attach_check()
+}
+
 # Sets arrow.skip_nul = TRUE until the calling function exits, so strings
 # with embedded nul characters do not stop a read. Scoped so loading usRds
 # does not change Arrow's behaviour elsewhere in the session.

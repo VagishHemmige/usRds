@@ -84,3 +84,34 @@ test_that(".check_valid_years() lists every unavailable year, however many", {
 
   for (year in 2000:2024) expect_match(message, as.character(year))
 })
+
+test_that(".check_valid_years() names the caller and uses the singular for one year", {
+  local_mapped_file("usrds/ps2010a.csv", "ps2010a", "csv")
+  .usrds_env$file_list$Year <- 2010
+  get_claims <- function() .check_valid_years(2009, "ps2010a", label = "claims")
+
+  expect_snapshot(error = TRUE, get_claims())
+})
+
+test_that("convert_usrds_to_parquet() reports converting a CSV file", {
+  # Runs only where Arrow can write Parquet (CI); skipped where it is a stub.
+  has_writer <- requireNamespace("arrow", quietly = TRUE) &&
+    exists("write_parquet", envir = asNamespace("arrow"), inherits = FALSE)
+  skip_if_not(has_writer, "arrow is not installed with Parquet support")
+  local_relative_dir()
+  dir.create("source")
+  writeLines(c("USRDS_ID,CLM_FROM", "1,01JAN2020"), "source/ps2020a.csv")
+
+  messages <- character()
+  withCallingHandlers(
+    convert_usrds_to_parquet("source", "out"),
+    message = function(m) {
+      messages <<- c(messages, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+
+  expect_match(paste(messages, collapse = "\n"), "Parsing dates: .*CLM_FROM")
+  expect_match(paste(messages, collapse = "\n"), "Converted CSV using Arrow: .*ps2020a.csv")
+  expect_true(file.exists("out/ps2020a.parquet"))
+})

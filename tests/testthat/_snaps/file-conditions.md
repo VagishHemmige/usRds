@@ -85,3 +85,11 @@
         'source/ps2010a.txt'
       i Only '.csv' and '.sas7bdat' files are converted.
 
+# .check_valid_years() names the caller and uses the singular for one year
+
+    Code
+      get_claims()
+    Condition
+      Error in `get_claims()`:
+      ! The following year is not available for claims: 2009.
+

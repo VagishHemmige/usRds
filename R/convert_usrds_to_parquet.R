@@ -106,6 +106,10 @@
 #' Converts all `.csv` and `.sas7bdat` files under a source directory into `.parquet`
 #' files, preserving relative folder structure. Uses Arrow to read and convert data.
 #'
+#' If `target_dir` is inside a git repository, the function warns when git
+#' would commit the files it wrote (see [check_repo_for_usrds_data()]). Turn
+#' this off with `options(usRds.safety_check = FALSE)`.
+#'
 #' @param source_dir Root directory of raw USRDS files.
 #' @param target_dir Root directory for `.parquet` output.
 #' @param overwrite Logical. Overwrite existing output files?
@@ -130,6 +134,11 @@ convert_usrds_to_parquet <- function(
   if (!dir.exists(source_dir)) {
     stop(paste("Source directory does not exist:", source_dir))
   }
+  # Runs even if a file fails, so files already written are checked too.
+  on.exit(
+    .check_folder_not_committed(target_dir, "Parquet output folder"),
+    add = TRUE
+  )
 
   file_list <- list.files(source_dir, recursive = TRUE, full.names = TRUE)
   file_df <- tibble::tibble(

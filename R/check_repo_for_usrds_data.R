@@ -26,6 +26,14 @@
 #' `.csv`, `.tsv` and `.txt` files to find column names. It does not read
 #' any other content, and it reports paths only.
 #'
+#' usRds also runs this check by itself, and warns about what it finds:
+#' when the package is attached (on the git repository containing the working
+#' directory), in [set_USRDS_wd()] (on the data folder) and in
+#' [convert_usrds_to_parquet()] (on the output folder). Each warning lists at
+#' most ten files. These checks only run inside a git repository, are skipped
+#' during `R CMD check`, and are turned off with
+#' `options(usRds.safety_check = FALSE)`.
+#'
 #' A clean result does not make a folder safe: data can sit in files with
 #' other names or formats. See the article "Data protection and security"
 #' on the package website.
@@ -78,11 +86,15 @@ check_repo_for_usrds_data <- function(
     files
   )]
 
+  # Name matching is vectorised: done file by file it took about 1 ms per
+  # file, which the check at attach repeats on every library() call.
+  usrds_name <- .is_usrds_file(
+    tolower(tools::file_path_sans_ext(basename(files)))
+  )
   reasons <- vapply(
-    files,
-    function(file) .usrds_data_reason(file, path, id_columns),
-    character(1),
-    USE.NAMES = FALSE
+    seq_along(files),
+    function(i) .usrds_data_reason(files[i], path, id_columns, usrds_name[i]),
+    character(1)
   )
   found <- !is.na(reasons)
   result <- data.frame(
@@ -106,10 +118,7 @@ check_repo_for_usrds_data <- function(
         "i" = "Checked {length(files)} file{?s}: {scope}."
       ))
     } else {
-      # Braces in file names would be read as cli expressions; double them
-      # so each name prints as it is.
-      lines <- gsub("([{}])", "\\1\\1", paste0(result$path, ": ", result$reason))
-      names(lines) <- rep("*", length(lines))
+      lines <- .usrds_data_lines(result)
       cli::cli_warn(c(
         "{nrow(result)} file{?s} in {.path {path}} may be USRDS data:",
         lines,
@@ -183,17 +192,15 @@ check_repo_for_usrds_data <- function(
 )
 .usrds_header_types <- c("csv", "tsv", "txt")
 
-# Why `file` looks like USRDS data, or NA.
-.usrds_data_reason <- function(file, path, id_columns) {
+# Why `file` looks like USRDS data, or NA. `usrds_name` says whether its
+# name, without extension, is a USRDS file name.
+.usrds_data_reason <- function(file, path, id_columns, usrds_name) {
   extension <- tolower(tools::file_ext(file))
   if (extension %in% .usrds_data_types) {
     return(paste0("data file type (.", extension, ")"))
   }
-  if (extension %in% .usrds_named_types) {
-    root <- tolower(tools::file_path_sans_ext(basename(file)))
-    if (.is_usrds_file(root)) {
-      return("USRDS file name")
-    }
+  if (extension %in% .usrds_named_types && usrds_name) {
+    return("USRDS file name")
   }
   if (extension %in% .usrds_header_types) {
     header <- .header_columns(file.path(path, file))

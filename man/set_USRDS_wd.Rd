@@ -63,6 +63,11 @@ itself.
 If only part of a year's group of claim files is present (for
 example some, but not all, of the 2007 institutional files), the years and
 missing files are reported.
+
+\strong{Data safety.} If \code{path} is inside a git repository, \code{set_USRDS_wd()}
+warns when git would commit files in it that look like USRDS data (see
+\code{\link[=check_repo_for_usrds_data]{check_repo_for_usrds_data()}}). The check reads file names and header
+lines only. Turn it off with \code{options(usRds.safety_check = FALSE)}.
 }
 \examples{
 \dontrun{

@@ -17,6 +17,13 @@
   like USRDS data (data file types, USRDS file names, `USRDS_ID` columns), by
   path only, checking the files git would commit (#49).
 
+* usRds now runs that check by itself inside a git repository and warns,
+  by path only, about files git would commit that look like USRDS data:
+  when the package is attached (the repository containing the working
+  directory), in `set_USRDS_wd()` (the data folder) and in
+  `convert_usrds_to_parquet()` (the output folder). Turn it off with
+  `options(usRds.safety_check = FALSE)` (#49).
+
 * New `claims_followup_end()` finds the last day of claims-based follow-up:
   the earliest of death, the end of Medicare-primary coverage, the date the
   claims are complete to, a study end date and a maximum length (#23).

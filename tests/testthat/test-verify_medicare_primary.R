@@ -283,8 +283,8 @@ test_that("verify_medicare_primary() keeps a spell with a missing end date insid
 })
 
 test_that("verify_medicare_primary() is FALSE when every end date is missing (#5)", {
-  # From ChatGPT's review of #114 (Consider). A span with no end date does
-  # not cover any day after its start, so neither spell (days 0-? and 10-?)
+  # From ChatGPT's review of #114 (Consider). A span with no end date covers
+  # no day at all, not even its start, so neither spell (days 0-? and 10-?)
   # contains the index, however far back it starts.
   history <- data.frame(
     USRDS_ID = 1,
@@ -310,4 +310,16 @@ test_that("verify_medicare_primary() is FALSE when every end date is missing (#5
   expect_false(result$medicare_primary_TF)
   expect_equal(result$coverage_start, as.Date(NA))
   expect_equal(result$coverage_end, as.Date(NA))
+
+  # Prepared coverage with missing ends gives the same result (Gemini on
+  # #150), which also checks that the disjointness check accepts them.
+  prepared <- verify_medicare_primary(
+    patient,
+    index_date = "index",
+    lookback_days = 60,
+    medicare_coverage_df = spells,
+    coverage_start_variable = "coverage_start",
+    coverage_end_variable = "coverage_end"
+  )
+  expect_equal(prepared, result)
 })

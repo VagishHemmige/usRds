@@ -95,9 +95,7 @@ test_that(".check_valid_years() names the caller and uses the singular for one y
 
 test_that("convert_usrds_to_parquet() reports converting a CSV file", {
   # Runs only where Arrow can write Parquet (CI); skipped where it is a stub.
-  has_writer <- requireNamespace("arrow", quietly = TRUE) &&
-    exists("write_parquet", envir = asNamespace("arrow"), inherits = FALSE)
-  skip_if_not(has_writer, "arrow is not installed with Parquet support")
+  skip_if_no_arrow()
   local_relative_dir()
   dir.create("source")
   writeLines(c("USRDS_ID,CLM_FROM", "1,01JAN2020"), "source/ps2020a.csv")

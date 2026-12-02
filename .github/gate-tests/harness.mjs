@@ -91,7 +91,9 @@ export async function runGate({
     warning: m => log.push(m),
     setFailed: m => log.push(m)
   };
-  // Only github, context and core are used; the rest throw if touched.
+  // The gate uses github, context and core. octokit is the same object as
+  // github, as in the action. The three functions throw if called; exec, glob
+  // and io are empty objects, so calling any of their methods fails too.
   const unused = name => () => {
     throw new Error(`the gate script used ${name}, which the harness does not mock`);
   };

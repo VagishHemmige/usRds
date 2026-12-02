@@ -331,23 +331,29 @@ test("a line with inline triple backticks does not open a fence", async () => {
   assert.deepEqual(states(r)["Claude review"], exempt("Claude"));
 });
 
+test("a fenced block that mentions the line does not hide the real one", async () => {
+  const body = "Format:\n```\n<!-- pr-author: chatgpt -->\n```\n\n<!-- pr-author: claude -->";
+  const r = await gate({ pr: makePr({ body }) });
+  assert.deepEqual(states(r)["Claude review"], exempt("Claude"));
+  assert.deepEqual(states(r)["ChatGPT review"], waiting);
+});
+
 // Harness fidelity -----------------------------------------------------------
 
 test("a script that redeclares a github-script name fails, as in the action", async () => {
   // github-script v9 compiles the script with ten parameters; a const or let
   // with one of those names is a SyntaxError there, so it must be one here.
-  for (const name of ["octokit", "getOctokit", "exec", "glob", "io", "require"]) {
+  // Written out rather than taken from the harness, so the test does not
+  // mirror the code it checks (src/main.ts at the v9 tag).
+  const v9 = [
+    "require", "__original_require__", "github", "octokit", "getOctokit",
+    "context", "core", "exec", "glob", "io"
+  ];
+  for (const name of v9) {
     const r = await runGate({
       script: `const ${name} = 1;`,
       owner: OWNER, repo: REPO, pr: makePr(), payload: prPayload(makePr())
     });
     assert.ok(r.error instanceof SyntaxError, `const ${name} should not compile`);
   }
-});
-
-test("a fenced block that mentions the line does not hide the real one", async () => {
-  const body = "Format:\n```\n<!-- pr-author: chatgpt -->\n```\n\n<!-- pr-author: claude -->";
-  const r = await gate({ pr: makePr({ body }) });
-  assert.deepEqual(states(r)["Claude review"], exempt("Claude"));
-  assert.deepEqual(states(r)["ChatGPT review"], waiting);
 });

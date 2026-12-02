@@ -5,9 +5,11 @@
 local_safety_project <- function(files, git = TRUE, env = parent.frame()) {
   if (git) skip_if(Sys.which("git") == "", "git not available")
   dir <- withr::local_tempdir(.local_envir = env)
-  # Keep git from finding a repository above the temporary folder.
+  # Keep git from finding a repository above the temporary folder, and
+  # unset R CMD check's variable, which turns the attach check off.
   withr::local_envvar(
     GIT_CEILING_DIRECTORIES = dirname(dir),
+    "_R_CHECK_PACKAGE_NAME_" = NA,
     .local_envir = env
   )
   for (f in names(files)) {

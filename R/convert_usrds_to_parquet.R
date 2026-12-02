@@ -10,11 +10,17 @@
 #' @keywords internal
 .parquetize_usrds_file <- function(input_path, output_path, overwrite = FALSE) {
   if (!file.exists(input_path)) {
-    stop(paste("Input file does not exist:", input_path))
+    cli::cli_abort(c(
+      "Input file does not exist:",
+      " " = "{.file {input_path}}"
+    ))
   }
 
   if (file.exists(output_path) && !overwrite) {
-    message(paste("Output already exists:", output_path))
+    cli::cli_inform(c(
+      "Output already exists, so it is not converted again:",
+      " " = "{.file {output_path}}"
+    ))
     return(invisible(output_path))
   }
 
@@ -26,7 +32,10 @@
 
     # Cleanup stale chunk folder if it exists
     if (dir.exists(temp_dir)) {
-      message("Stale chunk folder found. Cleaning up:", temp_dir)
+      cli::cli_inform(c(
+        "Stale chunk folder found. Cleaning up:",
+        " " = "{.path {temp_dir}}"
+      ))
       fs::dir_delete(temp_dir)
     }
 
@@ -38,7 +47,7 @@
     ds <- arrow::open_dataset(temp_dir)
     arrow::write_parquet(ds, output_path)
     fs::dir_delete(temp_dir)
-    message(paste("Converted SAS to flat Parquet:", basename(input_path)))
+    cli::cli_inform("Converted SAS to flat Parquet: {.file {basename(input_path)}}")
     return(invisible(output_path))
   }
 
@@ -50,10 +59,9 @@
           .codes_as_character()
       },
       error = function(e) {
-        message(paste(
-          "Arrow failed. Falling back to readr::read_csv for:",
-          basename(input_path)
-        ))
+        cli::cli_inform(
+          "Arrow failed. Falling back to {.fn readr::read_csv} for {.file {basename(input_path)}}."
+        )
         tryCatch(
           {
             readr::read_csv(input_path, show_col_types = FALSE) |>
@@ -61,11 +69,10 @@
               .codes_as_character()
           },
           error = function(e2) {
-            message(paste(
-              "Fallback also failed:",
-              basename(input_path),
-              "Error:",
-              e2$message
+            msg <- conditionMessage(e2)
+            cli::cli_inform(c(
+              "Fallback also failed for {.file {basename(input_path)}}:",
+              " " = "{msg}"
             ))
             return(NULL)
           }
@@ -80,7 +87,7 @@
     known_date_fields <- c("CLM_FROM", "CLM_THRU", "REV_DT", "SRVC_DT")
     date_cols <- intersect(names(df), known_date_fields)
     if (length(date_cols) > 0) {
-      message(paste("Parsing dates:", paste(date_cols, collapse = ", ")))
+      cli::cli_inform("Parsing dates: {.var {date_cols}}")
       df <- dplyr::mutate(
         df,
         dplyr::across(
@@ -94,11 +101,15 @@
     }
 
     arrow::write_parquet(df, output_path)
-    message(paste("Converted CSV using Arrow:", basename(input_path)))
+    cli::cli_inform("Converted CSV using Arrow: {.file {basename(input_path)}}")
     return(invisible(output_path))
   }
 
-  stop(paste("Unsupported file extension:", file_ext))
+  cli::cli_abort(c(
+    "Unsupported file extension {.val {file_ext}} for",
+    " " = "{.file {input_path}}",
+    "i" = "Only {.file .csv} and {.file .sas7bdat} files are converted."
+  ))
 }
 
 #' Convert all USRDS raw files in a directory to Parquet
@@ -128,7 +139,10 @@ convert_usrds_to_parquet <- function(
 ) {
   .local_arrow_options()
   if (!dir.exists(source_dir)) {
-    stop(paste("Source directory does not exist:", source_dir))
+    cli::cli_abort(c(
+      "Source directory does not exist:",
+      " " = "{.path {source_dir}}"
+    ))
   }
 
   file_list <- list.files(source_dir, recursive = TRUE, full.names = TRUE)

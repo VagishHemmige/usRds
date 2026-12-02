@@ -220,28 +220,43 @@ listed in <code>.gitignore</code> are not reported. A file git already
 tracks is still reported: <code>.gitignore</code> does not untrack it,
 so remove it from git with <code>git rm --cached</code>, and treat data
 that was already pushed as a disclosure. It reads file names and header
-lines only, and reports paths only. Run it before each commit until the
-automatic checks below exist.</li>
+lines only, and reports paths only. It does not open files reached
+through a link to a place outside the folder, except on Windows, where R
+cannot always tell.</li>
+<li>
+<strong>It runs that check by itself in three places,</strong> and
+warns about what it finds, listing at most ten files:
+<ul>
+<li>when you attach the package with <code><a href="https://github.com/VagishHemmige/usRds" class="external-link">library(usRds)</a></code>, on the
+git repository containing your working directory;</li>
+<li>in <code><a href="../reference/set_USRDS_wd.html">set_USRDS_wd()</a></code>, on the data folder, when it is
+inside a git repository;</li>
+<li>in <code><a href="../reference/convert_usrds_to_parquet.html">convert_usrds_to_parquet()</a></code>, on the output folder,
+when it is inside a git repository.</li>
+</ul>
+Outside a git repository these checks print nothing, and inside one they
+look only at the files git would commit. The check at attach is skipped
+during <code>R CMD check</code>. You can turn all three off with
+<code>options(usRds.safety_check = FALSE)</code>, for example in a
+project’s <code>.Rprofile</code>.</li>
 </ul>
 <p>What it does not do yet: usRds does not check whether your folders
-are synced or shared, does not check for data in a git repository unless
-you run <code><a href="../reference/check_repo_for_usrds_data.html">check_repo_for_usrds_data()</a></code>, and does not check
-whether a result has small cells. Those checks are your responsibility
-for now.</p>
+are synced or shared, does not stop a commit (the checks warn; they run
+only when the package is attached or the two functions are called), and
+does not check whether a result has small cells. Those checks are your
+responsibility for now. Run <code><a href="../reference/check_repo_for_usrds_data.html">check_repo_for_usrds_data()</a></code>
+before each commit.</p>
 </div>
 <div class="section level2">
 <h2 id="planned-protections">Planned protections<a class="anchor" aria-label="anchor" href="#planned-protections"></a>
 </h2>
 <p>The plan in <a href="https://github.com/VagishHemmige/usRds/issues/49" class="external-link">issue #49</a>
-adds checks to the package itself. Names are provisional and none of
-these exist yet:</p>
+adds more checks to the package itself. Names are provisional and none
+of these exist yet:</p>
 <ul>
-<li>a read-only data-safety check when the package is attached, which
-notes missing protections in a git repository and warns (by path only)
-about data-like files that would be committed; turn it off with
-<code>options(usRds.safety_check = FALSE)</code>;</li>
-<li>the same check in <code><a href="../reference/set_USRDS_wd.html">set_USRDS_wd()</a></code> and
-<code><a href="../reference/convert_usrds_to_parquet.html">convert_usrds_to_parquet()</a></code>;</li>
+<li>a note, when the package is attached in a git repository, about
+missing protections (ignore rules, a pre-commit check), naming the
+helpers below that add them;</li>
 <li>opt-in helpers to add ignore rules and a pre-commit check to a
 project;</li>
 <li>

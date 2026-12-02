@@ -71,6 +71,12 @@ files, preserving relative folder structure. Uses Arrow to read and convert data
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Invisibly returns a tibble with source and target file paths.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>If <code>target_dir</code> is inside a git repository, the function warns when git
+would commit the files it wrote (see <code><a href="check_repo_for_usrds_data.html">check_repo_for_usrds_data()</a></code>). Turn
+this off with <code>options(usRds.safety_check = FALSE)</code>.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

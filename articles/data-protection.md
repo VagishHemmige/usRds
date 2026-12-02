@@ -124,30 +124,44 @@ help.
   reported: `.gitignore` does not untrack it, so remove it from git with
   `git rm --cached`, and treat data that was already pushed as a
   disclosure. It reads file names and header lines only, and reports
-  paths only. Run it before each commit until the automatic checks below
-  exist.
+  paths only. It does not open files reached through a link to a place
+  outside the folder, except on Windows, where R cannot always tell.
+- **It runs that check by itself in three places,** and warns about what
+  it finds, listing at most ten files:
+  - when you attach the package with
+    [`library(usRds)`](https://github.com/VagishHemmige/usRds), on the
+    git repository containing your working directory;
+  - in
+    [`set_USRDS_wd()`](https://vagishhemmige.github.io/usRds/reference/set_USRDS_wd.md),
+    on the data folder, when it is inside a git repository;
+  - in
+    [`convert_usrds_to_parquet()`](https://vagishhemmige.github.io/usRds/reference/convert_usrds_to_parquet.md),
+    on the output folder, when it is inside a git repository.
+
+  Outside a git repository these checks print nothing, and inside one
+  they look only at the files git would commit. The check at attach is
+  skipped during `R CMD check`. You can turn all three off with
+  `options(usRds.safety_check = FALSE)`, for example in a project’s
+  `.Rprofile`.
 
 What it does not do yet: usRds does not check whether your folders are
-synced or shared, does not check for data in a git repository unless you
-run
-[`check_repo_for_usrds_data()`](https://vagishhemmige.github.io/usRds/reference/check_repo_for_usrds_data.md),
-and does not check whether a result has small cells. Those checks are
-your responsibility for now.
+synced or shared, does not stop a commit (the checks warn; they run only
+when the package is attached or the two functions are called), and does
+not check whether a result has small cells. Those checks are your
+responsibility for now. Run
+[`check_repo_for_usrds_data()`](https://vagishhemmige.github.io/usRds/reference/check_repo_for_usrds_data.md)
+before each commit.
 
 ## Planned protections
 
 The plan in [issue
-\#49](https://github.com/VagishHemmige/usRds/issues/49) adds checks to
-the package itself. Names are provisional and none of these exist yet:
+\#49](https://github.com/VagishHemmige/usRds/issues/49) adds more checks
+to the package itself. Names are provisional and none of these exist
+yet:
 
-- a read-only data-safety check when the package is attached, which
-  notes missing protections in a git repository and warns (by path only)
-  about data-like files that would be committed; turn it off with
-  `options(usRds.safety_check = FALSE)`;
-- the same check in
-  [`set_USRDS_wd()`](https://vagishhemmige.github.io/usRds/reference/set_USRDS_wd.md)
-  and
-  [`convert_usrds_to_parquet()`](https://vagishhemmige.github.io/usRds/reference/convert_usrds_to_parquet.md);
+- a note, when the package is attached in a git repository, about
+  missing protections (ignore rules, a pre-commit check), naming the
+  helpers below that add them;
 - opt-in helpers to add ignore rules and a pre-commit check to a
   project;
 - `check_small_cells()`, which reports cells below a threshold (fewer

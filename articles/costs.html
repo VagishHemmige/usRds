@@ -353,6 +353,12 @@ left out, with a warning.</p>
 claims:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/VagishHemmige/usRds" class="external-link">usRds</a></span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in sub("^﻿", "", first): unable to translate '"Provider</span></span>
+<span><span class="co">#&gt; Number","Network","Facility Name","Address Line 1","Address Line</span></span>
+<span><span class="co">#&gt; 2","City","STATE","Zip","County","Phone Number","Profit or Non-Profit?","Chain</span></span>
+<span><span class="co">#&gt; Owned?","Chain Organization","Late Shift?","# of Dialysis Stations","Offers</span></span>
+<span><span class="co">#&gt; In-Center Hemodialysis...' to a wide string</span></span>
+<span><span class="co">#&gt; usRds data-safety check could not run: input string 1 is invalid</span></span>
 <span></span>
 <span><span class="va">claims</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  USRDS_ID <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>

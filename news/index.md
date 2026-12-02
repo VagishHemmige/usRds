@@ -25,6 +25,17 @@
   the files git would commit
   ([\#49](https://github.com/VagishHemmige/usRds/issues/49)).
 
+- usRds now runs that check by itself inside a git repository and warns,
+  by path only, about files git would commit that look like USRDS data:
+  when the package is attached (the repository containing the working
+  directory), in
+  [`set_USRDS_wd()`](https://vagishhemmige.github.io/usRds/reference/set_USRDS_wd.md)
+  (the data folder) and in
+  [`convert_usrds_to_parquet()`](https://vagishhemmige.github.io/usRds/reference/convert_usrds_to_parquet.md)
+  (the output folder). Turn it off with
+  `options(usRds.safety_check = FALSE)`
+  ([\#49](https://github.com/VagishHemmige/usRds/issues/49)).
+
 - New
   [`claims_followup_end()`](https://vagishhemmige.github.io/usRds/reference/claims_followup_end.md)
   finds the last day of claims-based follow-up: the earliest of death,

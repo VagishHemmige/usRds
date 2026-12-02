@@ -151,6 +151,12 @@ The two work in either order. Here they are on two made-up claims:
 ``` r
 
 library(usRds)
+#> Warning in sub("^﻿", "", first): unable to translate '"Provider
+#> Number","Network","Facility Name","Address Line 1","Address Line
+#> 2","City","STATE","Zip","County","Phone Number","Profit or Non-Profit?","Chain
+#> Owned?","Chain Organization","Late Shift?","# of Dialysis Stations","Offers
+#> In-Center Hemodialysis...' to a wide string
+#> usRds data-safety check could not run: input string 1 is invalid
 
 claims <- data.frame(
   USRDS_ID = c(1, 2),

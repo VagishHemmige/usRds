@@ -57,7 +57,25 @@ skipped, as made-up test data.
 
 The check is read-only. It reads file names, and the first line of
 `.csv`, `.tsv` and `.txt` files to find column names. It does not read
-any other content, and it reports paths only.
+any other content, and reports paths only. It opens only files that are
+inside `path` once links are resolved, so a link, or a file in a linked
+folder, is not opened, and a folder scan leaves out files reached
+through a linked folder. On Windows, R cannot always resolve links (see
+[`normalizePath()`](https://rdrr.io/r/base/normalizePath.html)), so
+there this boundary is not guaranteed.
+
+usRds also runs this check by itself, and warns about what it finds:
+when the package is attached (on the git repository containing the
+working directory), in
+[`set_USRDS_wd()`](https://vagishhemmige.github.io/usRds/reference/set_USRDS_wd.md)
+(on the data folder) and in
+[`convert_usrds_to_parquet()`](https://vagishhemmige.github.io/usRds/reference/convert_usrds_to_parquet.md)
+(on the output folder). Each warning lists at most ten files. These
+checks only run inside a git repository and only look at the files git
+would commit; if git cannot list them, the check says so rather than
+scanning the folder. The check at attach is skipped during
+`R CMD check`. All three are turned off with
+`options(usRds.safety_check = FALSE)`.
 
 A clean result does not make a folder safe: data can sit in files with
 other names or formats. See the article "Data protection and security"
@@ -71,7 +89,7 @@ dir.create(project)
 writeLines(c("USRDS_ID,age", "1,50"), file.path(project, "cohort.csv"))
 writeLines("x <- 1", file.path(project, "analysis.R"))
 check_repo_for_usrds_data(project)
-#> Warning: 1 file in /tmp/RtmpOKrUv1/project1c1222232737 may be USRDS data:
+#> Warning: 1 file in /tmp/Rtmp1QUFdf/project1c8c2496b630 may be USRDS data:
 #> • cohort.csv: identifier column (USRDS_ID)
 #> ℹ Checked all files (not a git repository, or git not found).
 #> ℹ Move these files outside the project, or list untracked ones in .gitignore.

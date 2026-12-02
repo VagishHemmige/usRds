@@ -28,6 +28,13 @@ convert_usrds_to_parquet(source_dir, target_dir, overwrite = FALSE)
 
 Invisibly returns a tibble with source and target file paths.
 
+## Details
+
+If `target_dir` is inside a git repository, the function warns when git
+would commit the files it wrote (see
+[`check_repo_for_usrds_data()`](https://vagishhemmige.github.io/usRds/reference/check_repo_for_usrds_data.md)).
+Turn this off with `options(usRds.safety_check = FALSE)`.
+
 ## Examples
 
 ``` r

@@ -101,7 +101,20 @@ checked, apart from the <code>.git</code> folder. Files under
 skipped, as made-up test data.</p>
 <p>The check is read-only. It reads file names, and the first line of
 <code>.csv</code>, <code>.tsv</code> and <code>.txt</code> files to find column names. It does not read
-any other content, and it reports paths only.</p>
+any other content, and reports paths only. It opens only files that are
+inside <code>path</code> once links are resolved, so a link, or a file in a linked
+folder, is not opened, and a folder scan leaves out files reached through
+a linked folder. On Windows, R cannot always resolve links (see
+<code><a href="https://rdrr.io/r/base/normalizePath.html" class="external-link">normalizePath()</a></code>), so there this boundary is not guaranteed.</p>
+<p>usRds also runs this check by itself, and warns about what it finds:
+when the package is attached (on the git repository containing the working
+directory), in <code><a href="set_USRDS_wd.html">set_USRDS_wd()</a></code> (on the data folder) and in
+<code><a href="convert_usrds_to_parquet.html">convert_usrds_to_parquet()</a></code> (on the output folder). Each warning lists at
+most ten files. These checks only run inside a git repository and only
+look at the files git would commit; if git cannot list them, the check
+says so rather than scanning the folder. The check at attach is skipped
+during <code>R CMD check</code>. All three are turned off with
+<code>options(usRds.safety_check = FALSE)</code>.</p>
 <p>A clean result does not make a folder safe: data can sit in files with
 other names or formats. See the article "Data protection and security"
 on the package website.</p>
@@ -114,7 +127,7 @@ on the package website.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"USRDS_ID,age"</span>, <span class="st">"1,50"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project</span>, <span class="st">"cohort.csv"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="st">"x &lt;- 1"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project</span>, <span class="st">"analysis.R"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">check_repo_for_usrds_data</span><span class="op">(</span><span class="va">project</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>1 file in <span style="color: #0000BB;">/tmp/RtmpOKrUv1/project1c1222232737</span> may be USRDS data:</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>1 file in <span style="color: #0000BB;">/tmp/Rtmp1QUFdf/project1c8c2496b630</span> may be USRDS data:</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> cohort.csv: identifier column (USRDS_ID)</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Checked all files (not a git repository, or git not found).</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Move these files outside the project, or list untracked ones in <span style="color: #0000BB;">.gitignore</span>.</span>

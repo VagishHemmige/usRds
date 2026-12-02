@@ -1,5 +1,5 @@
-# Checks that tools/usrds_data_facts.R keeps values out of its shareable
-# report, on a made-up folder (tools/check-usrds_data_facts.R). tools/ is
+# Checks that tools/usrds_data_facts.R and tools/usrds_schema_extract.R keep
+# values out of what they write, on made-up folders (tools/check-*.R). tools/ is
 # left out of the package build, so R CMD check never runs this.
 # Runs only when tools/ or the package code it calls changes. If this check
 # is ever made required before merging, remove the paths filter, since a
@@ -41,3 +41,6 @@ jobs:
 
       - name: Check the data-facts report
         run: Rscript tools/check-usrds_data_facts.R
+
+      - name: Check the schema extract
+        run: Rscript tools/check-usrds_schema_extract.R

@@ -33,6 +33,16 @@ export function loadScript() {
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
+// The names actions/github-script@v9 gives the script, in its order
+// (src/main.ts, the object passed to callAsyncFunction). The script is
+// compiled with all of them, so a `const` or `let` that reuses one fails
+// here as it would in the action. Update this list with the workflow's
+// github-script version.
+export const githubScriptParams = [
+  "require", "__original_require__", "github", "octokit", "getOctokit",
+  "context", "core", "exec", "glob", "io"
+];
+
 // pr: the object pulls.get returns; comments and events: what the API lists;
 // failOn: name of a call that throws, to imitate an API error
 // ("createCommitStatus" fails the first status write, "createCommitStatus:2"
@@ -81,9 +91,21 @@ export async function runGate({
     warning: m => log.push(m),
     setFailed: m => log.push(m)
   };
+  // The gate uses github, context and core. octokit is the same object as
+  // github, as in the action. The three functions throw if called; exec, glob
+  // and io are empty objects, so calling any of their methods fails too.
+  const unused = name => () => {
+    throw new Error(`the gate script used ${name}, which the harness does not mock`);
+  };
+  const args = {
+    require: unused("require"), __original_require__: unused("__original_require__"),
+    github, octokit: github, getOctokit: unused("getOctokit"),
+    context, core, exec: {}, glob: {}, io: {}
+  };
   let error = null;
   try {
-    await new AsyncFunction("github", "context", "core", script)(github, context, core);
+    const fn = new AsyncFunction(...githubScriptParams, script);
+    await fn(...githubScriptParams.map(name => args[name]));
   } catch (e) {
     error = e;
   }

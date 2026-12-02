@@ -33,6 +33,18 @@ test_that("claim readers say which file they read and stop on an unknown type", 
   }
 })
 
+test_that("a brace in a file path prints as it is", {
+  # cli reads braces in a template as code; the path must be interpolated
+  # as a value so a brace in a folder name cannot break the message.
+  args <- local_reader_call()
+  args$file_path <- file.path("usrds", "{2010}", "ps2010a.xlsx")
+
+  expect_snapshot(
+    error = TRUE,
+    do.call(".load_individual_file_PS_ICD", args)
+  )
+})
+
 test_that("ICD extractors say when no codes were given", {
   # Only the first message matters here; catch_cnd() stops the call there.
   local_mocked_bindings(.check_valid_years = function(...) invisible(TRUE))

@@ -94,6 +94,18 @@
         'usrds/claims/ps2010a.xlsx'
       i Claim files are read as Parquet, CSV or SAS ('.sas7bdat').
 
+# a brace in a file path prints as it is
+
+    Code
+      do.call(".load_individual_file_PS_ICD", args)
+    Message
+      Reading file 'usrds/{2010}/ps2010a.xlsx'
+    Condition
+      Error:
+      ! Unsupported file type "xlsx" for
+        'usrds/{2010}/ps2010a.xlsx'
+      i Claim files are read as Parquet, CSV or SAS ('.sas7bdat').
+
 # ICD extractors say when no codes were given
 
     Code

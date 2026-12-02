@@ -20,7 +20,7 @@
       create_usrds_cohort(df, 1, "end")
     Condition
       Error in `create_usrds_cohort()`:
-      ! `start_date` must be a date (<Date> or <POSIXct>) or the name of a date column in `df`.
+      ! `start_date` must be a date or date-time, or the name of a date column in `df`.
 
 ---
 
@@ -105,7 +105,7 @@
       covariate_variable_name = "dm")
     Condition
       Error in `add_cohort_covariate()`:
-      ! `covariate_value` `w` not found in `covariate_data_frame`.
+      ! Column `w` named in `covariate_value` is not in `covariate_data_frame`.
 
 # add_cohort_event() conditions
 
@@ -214,6 +214,14 @@
     Condition
       Warning:
       Negative `tstart` produced during finalization (1 row affected).
+
+---
+
+    Code
+      invisible(finalize_usrds_cohort(two, baseline_date_variable = "late"))
+    Condition
+      Warning:
+      Negative `tstart` produced during finalization (2 rows affected).
 
 # labelling functions' verbose messages
 

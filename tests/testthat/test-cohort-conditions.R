@@ -73,6 +73,19 @@ test_that("finalize_usrds_cohort() conditions", {
   expect_snapshot(error = TRUE, finalize_usrds_cohort(cohort, baseline_date_variable = "text"))
   expect_snapshot(error = TRUE, finalize_usrds_cohort(cohort, baseline_date_variable = "missing"))
   expect_snapshot(invisible(finalize_usrds_cohort(cohort, baseline_date_variable = "late")))
+
+  # Two rows before the baseline: the plural form of the warning.
+  two <- create_usrds_cohort(
+    data.frame(
+      USRDS_ID = c(1, 2),
+      start = as.Date("2010-01-01"),
+      end = as.Date("2010-12-31"),
+      late = as.Date("2011-01-01")
+    ),
+    start_date = "start",
+    end_date = "end"
+  )
+  expect_snapshot(invisible(finalize_usrds_cohort(two, baseline_date_variable = "late")))
 })
 
 test_that("labelling functions' verbose messages", {

@@ -127,7 +127,7 @@ add_cohort_covariate <- function(
     # Must exist in covariate_data_frame
     if (!covariate_value %in% names(covariate_data_frame)) {
       cli::cli_abort(
-        "{.arg covariate_value} {.var {covariate_value}} not found in {.arg covariate_data_frame}."
+        "Column {.var {covariate_value}} named in {.arg covariate_value} is not in {.arg covariate_data_frame}."
       )
     }
   }

@@ -18,7 +18,7 @@
   # Column name, given as a string
   if (!is.character(x) || length(x) != 1 || is.na(x)) {
     cli::cli_abort(
-      "{.arg {arg_name}} must be a date ({.cls Date} or {.cls POSIXct}) or the name of a date column in {.arg df}.",
+      "{.arg {arg_name}} must be a date or date-time, or the name of a date column in {.arg df}.",
       call = call
     )
   }

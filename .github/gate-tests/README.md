@@ -10,7 +10,11 @@ node --test .github/gate-tests/gate.test.mjs   # the tests
 node .github/gate-tests/mutate.mjs             # mutation check
 ```
 
-- `harness.mjs` extracts the script and supplies the mocks.
+- `harness.mjs` extracts the script and supplies the mocks. It compiles the
+  script with the same parameter names as `actions/github-script@v9`, so a
+  `const` or `let` that reuses one of them fails the tests as it would fail
+  the workflow. When the workflow moves to another github-script version,
+  check that version's `src/main.ts` and update `githubScriptParams`.
 - `gate.test.mjs` holds the cases. Its three constants at the top (owner,
   repository and ChatGPT marker) hold this repository's own values.
 - `fixtures/comments.json` holds review comments from VagishHemmige/usRds#138,

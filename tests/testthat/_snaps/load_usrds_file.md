@@ -13,5 +13,5 @@
       load_usrds_file("NOT_A_FILE")
     Condition
       Error in `load_usrds_file()`:
-      ! File key 'NOT_A_FILE' not found.
+      ! File key "NOT_A_FILE" not found.
 

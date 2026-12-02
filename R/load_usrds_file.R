@@ -64,14 +64,17 @@ load_usrds_file <- function(
     dplyr::slice(1)
 
   if (nrow(match) == 0) {
-    stop("File key '", file_key, "' not found.")
+    cli::cli_abort("File key {.val {file_key}} not found.")
   }
 
   full_path <- match$file_path
   suffix <- tolower(match$file_suffix)
 
   if (!file.exists(full_path)) {
-    stop("File not found: ", full_path)
+    cli::cli_abort(c(
+      "File not found:",
+      " " = "{.file {full_path}}"
+    ))
   }
 
   # ---- Read the file ----
@@ -89,7 +92,7 @@ load_usrds_file <- function(
     "parquet" = {
       arrow::read_parquet(full_path, col_select = !!col_select, ...)
     },
-    stop("Unsupported file type: ", suffix)
+    cli::cli_abort("Unsupported file type {.val {suffix}}.")
   )
 
   # ---- Standardize column names to uppercase ----
@@ -98,7 +101,9 @@ load_usrds_file <- function(
   # ---- Filter by USRDS_ID if requested ----
   if (!is.null(usrds_ids)) {
     if (!"USRDS_ID" %in% names(df)) {
-      warning("USRDS_ID not found in this file; skipping filter.")
+      cli::cli_warn(
+        "{.var USRDS_ID} not found in {.val {file_key}}; skipping the {.arg usrds_ids} filter, so all rows are returned."
+      )
     } else {
       df <- dplyr::filter(df, .data$USRDS_ID %in% usrds_ids)
     }

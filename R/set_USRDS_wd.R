@@ -67,7 +67,10 @@ set_USRDS_wd <- function(
   exclude <- .check_exclude(exclude)
   on_incomplete <- rlang::arg_match(on_incomplete)
   if (!dir.exists(path)) {
-    stop("Directory does not exist: ", path)
+    cli::cli_abort(c(
+      "Directory does not exist:",
+      " " = "{.path {path}}"
+    ))
   }
   normalized <- normalizePath(path, winslash = "/", mustWork = TRUE)
 
@@ -80,7 +83,7 @@ set_USRDS_wd <- function(
 
     if (!file.exists(renv_path)) {
       writeLines(line, renv_path)
-      message("Created ~/.Renviron and added:\n", line)
+      cli::cli_inform(c("Created {.file ~/.Renviron} and added:", " " = "{line}"))
     } else {
       renv <- readLines(renv_path)
 
@@ -88,16 +91,16 @@ set_USRDS_wd <- function(
       if (any(grepl("^USRDS_WD=", renv))) {
         # Replace existing line
         renv <- sub("^USRDS_WD=.*", line, renv)
-        message("Updated USRDS_WD in ~/.Renviron:\n", line)
+        cli::cli_inform(c("Updated {.envvar USRDS_WD} in {.file ~/.Renviron}:", " " = "{line}"))
       } else {
         renv <- c(renv, line)
-        message("Appended USRDS_WD to ~/.Renviron:\n", line)
+        cli::cli_inform(c("Appended {.envvar USRDS_WD} to {.file ~/.Renviron}:", " " = "{line}"))
       }
 
       writeLines(renv, renv_path)
     }
 
-    message("Restart R or call `Sys.getenv(\"USRDS_WD\")` to confirm.")
+    cli::cli_inform("Restart R or call {.code Sys.getenv(\"USRDS_WD\")} to confirm.")
   }
 
   .usrds_env$format_preference <- format_preference

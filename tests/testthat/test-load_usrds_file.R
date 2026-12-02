@@ -35,12 +35,6 @@ load_patients <- function(...) {
   load_usrds_file("patients", factor_labels = FALSE, ...)
 }
 
-skip_if_no_arrow <- function() {
-  has_writer <- requireNamespace("arrow", quietly = TRUE) &&
-    exists("write_parquet", envir = asNamespace("arrow"), inherits = FALSE)
-  skip_if_not(has_writer, "arrow is not installed with Parquet support")
-}
-
 test_that("col_select works on Parquet files (#22)", {
   skip_if_no_arrow()
   path <- local_patients_file("parquet")

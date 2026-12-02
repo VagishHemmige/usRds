@@ -92,7 +92,7 @@
     Code
       .check_valid_years(2010, IN_ICD$file_root, "Institutional ICD files")
     Condition
-      Error in `.check_valid_years()`:
+      Error:
       ! No USRDS files are mapped yet.
       i Run `set_USRDS_wd("<your USRDS folder>")` first.
 

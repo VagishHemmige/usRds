@@ -48,3 +48,19 @@ test_that("ICD extractors say when no codes were given", {
     )))
   })
 })
+
+test_that("a reader's error names the extractor the user called", {
+  local_mocked_bindings(.check_valid_years = function(...) invisible(TRUE))
+  old <- .usrds_env$file_list
+  .usrds_env$file_list <- data.frame(
+    file_path = file.path("usrds", "ps2010a.xlsx"),
+    file_name = "ps2010a.xlsx",
+    file_root = "ps2010a",
+    file_suffix = "xlsx",
+    Year = 2010,
+    file_directory = "claims"
+  )
+  withr::defer(.usrds_env$file_list <- old)
+
+  expect_snapshot(error = TRUE, get_PS_ICD(icd_codes = "B451", years = 2010))
+})

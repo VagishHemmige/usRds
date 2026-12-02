@@ -20,7 +20,7 @@
       create_usrds_cohort(df, 1, "end")
     Condition
       Error in `create_usrds_cohort()`:
-      ! `start_date` must be a Date or the name of a date column in `df`.
+      ! `start_date` must be a date (<Date> or <POSIXct>) or the name of a date column in `df`.
 
 ---
 
@@ -221,7 +221,6 @@
       invisible(apply_usrds_factors(df, "PATIENTS", verbose = TRUE))
     Message
       Labeled variable `CAN_REM_CD` with format "REMCD".
-      Unmapped format for variable `USRDS_ID` ("BEST22").
 
 ---
 
@@ -236,7 +235,6 @@
       invisible(apply_usrds_varlabels(df, "PATIENTS", verbose = TRUE))
     Message
       Labeled variable `CAN_REM_CD`: Reason why candidate was removed from the waitlist the first time (removal code)
-      Labeled variable `USRDS_ID`: USRDS Assigned Patient ID Number
 
 ---
 
@@ -251,7 +249,6 @@
       invisible(apply_usrds_factors(df, "PATIENTS", verbose = TRUE))
     Message
       Unmapped format for variable `BORN` ("MMDDYY10").
-      Unmapped format for variable `USRDS_ID` ("BEST22").
 
 # apply_srtr_varlabels()' verbose messages
 

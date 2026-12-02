@@ -76,8 +76,10 @@ test_that("finalize_usrds_cohort() conditions", {
 })
 
 test_that("labelling functions' verbose messages", {
+  # No USRDS_ID column: its numeric display format (BEST22) is reported as
+  # unmapped, a separate wrinkle these snapshots should not depend on.
   codes <- metadata_c[["REMCD"]]
-  df <- data.frame(USRDS_ID = 1, CAN_REM_CD = codes$value[1], OTHER = 1)
+  df <- data.frame(CAN_REM_CD = codes$value[1], OTHER = 1)
 
   expect_snapshot(invisible(apply_usrds_factors(df, "PATIENTS", verbose = TRUE)))
   expect_snapshot(invisible(apply_usrds_factors(df["OTHER"], "PATIENTS", verbose = TRUE)))
@@ -87,7 +89,7 @@ test_that("labelling functions' verbose messages", {
 
 test_that("apply_usrds_factors() reports a format it cannot map", {
   local_mocked_bindings(.known_nonfactor_formats = function() character())
-  df <- data.frame(USRDS_ID = 1, BORN = as.Date("1950-01-01"))
+  df <- data.frame(BORN = as.Date("1950-01-01"))
 
   expect_snapshot(invisible(apply_usrds_factors(df, "PATIENTS", verbose = TRUE)))
 })

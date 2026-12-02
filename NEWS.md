@@ -26,8 +26,9 @@
 
 * Errors, warnings and messages from the claim extractors, the cohort and
   labeling functions, and the file functions now come from cli, with the
-  same meaning as before. An error raised inside an internal helper now names
-  the usRds function you called (#145).
+  same meaning as before. Errors from shared checks now name the usRds
+  function you called; for example, an invalid year passed to a claim
+  extractor names that extractor (#145).
 
 * New `claims_followup_end()` finds the last day of claims-based follow-up:
   the earliest of death, the end of Medicare-primary coverage, the date the

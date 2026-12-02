@@ -451,3 +451,15 @@ test_that("a folder scan leaves out files reached through a linked folder", {
   expect_equal(attr(result, "scan"), "folder")
   expect_equal(nrow(result), 0)
 })
+
+test_that("on Windows, a path with a space and a trailing backslash still uses git's list", {
+  # Runs on the Windows CI runner only (ChatGPT on ba06b98).
+  skip_if_not(.Platform$OS.type == "windows", "Windows only")
+  dir <- local_safety_project(list("with space/cohort.parquet" = "x"))
+  folder <- paste0(gsub("/", "\\\\", file.path(dir, "with space")), "\\")
+
+  result <- check_repo_for_usrds_data(folder, quiet = TRUE)
+
+  expect_equal(attr(result, "scan"), "git")
+  expect_equal(result$path, "cohort.parquet")
+})

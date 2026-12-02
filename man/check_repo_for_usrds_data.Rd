@@ -50,14 +50,16 @@ skipped, as made-up test data.
 
 The check is read-only. It reads file names, and the first line of
 \code{.csv}, \code{.tsv} and \code{.txt} files to find column names. It does not read
-any other content, and it reports paths only.
+any other content, does not open symbolic links, and reports paths only.
 
 usRds also runs this check by itself, and warns about what it finds:
 when the package is attached (on the git repository containing the working
 directory), in \code{\link[=set_USRDS_wd]{set_USRDS_wd()}} (on the data folder) and in
 \code{\link[=convert_usrds_to_parquet]{convert_usrds_to_parquet()}} (on the output folder). Each warning lists at
-most ten files. These checks only run inside a git repository, are skipped
-during \verb{R CMD check}, and are turned off with
+most ten files. These checks only run inside a git repository and only
+look at the files git would commit; if git cannot list them, the check
+says so rather than scanning the folder. The check at attach is skipped
+during \verb{R CMD check}. All three are turned off with
 \code{options(usRds.safety_check = FALSE)}.
 
 A clean result does not make a folder safe: data can sit in files with

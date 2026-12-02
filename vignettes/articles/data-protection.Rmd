@@ -115,7 +115,8 @@ values removed, and made-up example data are safer ways to get help.
   in `.gitignore` are not reported. A file git already tracks is still
   reported: `.gitignore` does not untrack it, so remove it from git with
   `git rm --cached`, and treat data that was already pushed as a disclosure.
-  It reads file names and header lines only, and reports paths only.
+  It reads file names and header lines only (not through symbolic links),
+  and reports paths only.
 - **It runs that check by itself in three places,** and warns about what it
   finds, listing at most ten files:
   - when you attach the package with `library(usRds)`, on the git
@@ -125,8 +126,9 @@ values removed, and made-up example data are safer ways to get help.
   - in `convert_usrds_to_parquet()`, on the output folder, when it is
     inside a git repository.
 
-  Outside a git repository these checks print nothing. They are skipped
-  during `R CMD check`, and you can turn them off with
+  Outside a git repository these checks print nothing, and inside one they
+  look only at the files git would commit. The check at attach is skipped
+  during `R CMD check`. You can turn all three off with
   `options(usRds.safety_check = FALSE)`, for example in a project's
   `.Rprofile`.
 

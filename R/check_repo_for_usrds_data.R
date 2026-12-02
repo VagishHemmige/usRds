@@ -24,14 +24,16 @@
 #'
 #' The check is read-only. It reads file names, and the first line of
 #' `.csv`, `.tsv` and `.txt` files to find column names. It does not read
-#' any other content, and it reports paths only.
+#' any other content, does not open symbolic links, and reports paths only.
 #'
 #' usRds also runs this check by itself, and warns about what it finds:
 #' when the package is attached (on the git repository containing the working
 #' directory), in [set_USRDS_wd()] (on the data folder) and in
 #' [convert_usrds_to_parquet()] (on the output folder). Each warning lists at
-#' most ten files. These checks only run inside a git repository, are skipped
-#' during `R CMD check`, and are turned off with
+#' most ten files. These checks only run inside a git repository and only
+#' look at the files git would commit; if git cannot list them, the check
+#' says so rather than scanning the folder. The check at attach is skipped
+#' during `R CMD check`. All three are turned off with
 #' `options(usRds.safety_check = FALSE)`.
 #'
 #' A clean result does not make a folder safe: data can sit in files with
@@ -79,7 +81,30 @@ check_repo_for_usrds_data <- function(
     cli::cli_abort("{.arg quiet} must be TRUE or FALSE.")
   }
 
-  listing <- .project_files(path)
+  result <- .scan_for_usrds_data(path, id_columns)
+
+  if (!quiet) {
+    .report_usrds_data(result, path)
+  }
+
+  invisible(result)
+}
+
+# The scan behind check_repo_for_usrds_data() and the automatic checks: a
+# data frame of files that look like USRDS data, with a `scan` attribute.
+# With `git_only = TRUE` (the automatic checks) it never falls back to a
+# folder scan, which would include ignored files: if git cannot list the
+# files, it stops.
+.scan_for_usrds_data <- function(path, id_columns, git_only = FALSE) {
+  if (git_only) {
+    files <- .git_file_list(path)
+    if (is.null(files)) {
+      cli::cli_abort("git could not list the files in {.path {path}}.")
+    }
+    listing <- list(files = files, scan = "git")
+  } else {
+    listing <- .project_files(path)
+  }
   files <- listing$files
   files <- files[!grepl(
     "^tests/testthat/fixtures/(.*/)?synthetic-[^/]*$",
@@ -105,65 +130,82 @@ check_repo_for_usrds_data <- function(
   result <- result[order(result$path), , drop = FALSE]
   rownames(result) <- NULL
   attr(result, "scan") <- listing$scan
-
-  if (!quiet) {
-    scope <- if (listing$scan == "git") {
-      "files git would commit"
-    } else {
-      "all files (not a git repository, or git not found)"
-    }
-    if (nrow(result) == 0) {
-      cli::cli_inform(c(
-        "v" = "No files that look like USRDS data in {.path {path}}.",
-        "i" = "Checked {length(files)} file{?s}: {scope}."
-      ))
-    } else {
-      lines <- .usrds_data_lines(result)
-      cli::cli_warn(c(
-        "{nrow(result)} file{?s} in {.path {path}} may be USRDS data:",
-        lines,
-        "i" = "Checked {scope}.",
-        "i" = "Move these files outside the project, or list untracked ones in {.file .gitignore}.",
-        "i" = "{.file .gitignore} does not stop git tracking a file it already tracks; remove such files from git with {.code git rm --cached <file>}. Data already pushed needs separate remediation."
-      ))
-    }
-  }
-
-  invisible(result)
+  attr(result, "n_checked") <- length(files)
+  result
 }
 
-# Files to check, relative to `path`, and which listing produced them.
-.project_files <- function(path) {
-  git <- Sys.which("git")
-  if (nzchar(git)) {
-    inside <- suppressWarnings(system2(
-      git,
-      c("-C", shQuote(path), "rev-parse", "--is-inside-work-tree"),
-      stdout = TRUE,
-      stderr = FALSE
+# What check_repo_for_usrds_data() prints.
+.report_usrds_data <- function(result, path) {
+  n_checked <- attr(result, "n_checked")
+  scope <- if (attr(result, "scan") == "git") {
+    "files git would commit"
+  } else {
+    "all files (not a git repository, or git not found)"
+  }
+  if (nrow(result) == 0) {
+    cli::cli_inform(c(
+      "v" = "No files that look like USRDS data in {.path {path}}.",
+      "i" = "Checked {n_checked} file{?s}: {scope}."
     ))
-    if (identical(inside, "true")) {
-      # -z gives each path exactly, separated by NUL bytes; without it, git
-      # quotes paths with unusual characters. Paths are relative to `path`.
-      listing <- tempfile("usrds-ls-files-")
-      on.exit(unlink(listing), add = TRUE)
-      status <- suppressWarnings(system2(
-        git,
-        c(
-          "-C", shQuote(path), "ls-files", "-z", "--cached", "--others",
-          "--exclude-standard", "--", "."
-        ),
-        stdout = listing,
-        stderr = FALSE
-      ))
-      if (identical(as.integer(status), 0L)) {
-        return(list(files = .split_nul(listing), scan = "git"))
-      }
-    }
+  } else {
+    lines <- .usrds_data_lines(result)
+    cli::cli_warn(c(
+      "{nrow(result)} file{?s} in {.path {path}} may be USRDS data:",
+      lines,
+      "i" = "Checked {scope}.",
+      "i" = "Move these files outside the project, or list untracked ones in {.file .gitignore}.",
+      "i" = "{.file .gitignore} does not stop git tracking a file it already tracks; remove such files from git with {.code git rm --cached <file>}. Data already pushed needs separate remediation."
+    ))
+  }
+  invisible(NULL)
+}
+
+# Files to check, relative to `path`, and which listing produced them: git's
+# list when it gives one, otherwise every file in the folder.
+.project_files <- function(path) {
+  files <- .git_file_list(path)
+  if (!is.null(files)) {
+    return(list(files = files, scan = "git"))
   }
   files <- list.files(path, recursive = TRUE, all.files = TRUE, no.. = TRUE)
   files <- files[!grepl("(^|/)\\.git/", files)]
   list(files = files, scan = "folder")
+}
+
+# The files git would commit under `path`, relative to it: tracked files and
+# untracked files that .gitignore does not exclude. NULL when git is not
+# installed, `path` is not in a work tree, or the listing fails.
+.git_file_list <- function(path) {
+  git <- Sys.which("git")
+  if (!nzchar(git)) {
+    return(NULL)
+  }
+  inside <- suppressWarnings(system2(
+    git,
+    c("-C", shQuote(path), "rev-parse", "--is-inside-work-tree"),
+    stdout = TRUE,
+    stderr = FALSE
+  ))
+  if (!identical(inside, "true")) {
+    return(NULL)
+  }
+  # -z gives each path exactly, separated by NUL bytes; without it, git
+  # quotes paths with unusual characters. Paths are relative to `path`.
+  listing <- tempfile("usrds-ls-files-")
+  on.exit(unlink(listing), add = TRUE)
+  status <- suppressWarnings(system2(
+    git,
+    c(
+      "-C", shQuote(path), "ls-files", "-z", "--cached", "--others",
+      "--exclude-standard", "--", "."
+    ),
+    stdout = listing,
+    stderr = FALSE
+  ))
+  if (!identical(as.integer(status), 0L)) {
+    return(NULL)
+  }
+  .split_nul(listing)
 }
 
 # The NUL-separated UTF-8 paths in `file`.
@@ -202,7 +244,10 @@ check_repo_for_usrds_data <- function(
   if (extension %in% .usrds_named_types && usrds_name) {
     return("USRDS file name")
   }
-  if (extension %in% .usrds_header_types) {
+  # A symbolic link is not opened: git commits the link, not what it points
+  # to, and the target can be outside the folder being checked.
+  if (extension %in% .usrds_header_types &&
+    !.is_symlink(file.path(path, file))) {
     header <- .header_columns(file.path(path, file))
     hit <- id_columns[toupper(id_columns) %in% toupper(header)]
     if (length(hit) > 0) {
@@ -210,6 +255,10 @@ check_repo_for_usrds_data <- function(
     }
   }
   NA_character_
+}
+
+.is_symlink <- function(file) {
+  isTRUE(nzchar(Sys.readlink(file)))
 }
 
 # Column names from the first line of a delimited text file.

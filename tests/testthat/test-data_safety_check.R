@@ -83,7 +83,7 @@ test_that("the attach check is off with the option, and during R CMD check", {
 test_that("the attach check reports its own failure as a message, never an error", {
   dir <- local_safety_project(list("cohort.parquet" = "x"))
   local_mocked_bindings(
-    check_repo_for_usrds_data = function(...) stop("simulated {failure}")
+    .scan_for_usrds_data = function(...) stop("simulated {failure}")
   )
 
   expect_message(
@@ -208,5 +208,90 @@ test_that("convert_usrds_to_parquet() checks the output even when a file fails",
       "simulated read failure"
     ),
     "a.parquet"
+  )
+})
+
+# Review fixes (ChatGPT on #151) -------------------------------------------
+
+test_that("automatic checks never fall back to scanning the whole folder", {
+  # If git cannot list the files, a folder scan would include ignored
+  # files, so the automatic checks report that they could not run instead.
+  dir <- local_safety_project(list(
+    ".gitignore" = "private/",
+    "private/cohort.csv" = c("USRDS_ID,age", "1,50")
+  ))
+  local_mocked_bindings(.git_file_list = function(path) NULL)
+  headers <- 0
+  local_mocked_bindings(.header_columns = function(file) {
+    headers <<- headers + 1
+    character()
+  })
+
+  expect_message(.usrds_attach_check(dir), "could not run")
+  expect_message(
+    .check_folder_not_committed(dir, "USRDS data folder"),
+    "could not run"
+  )
+  expect_equal(headers, 0)
+})
+
+test_that("check_repo_for_usrds_data() still falls back to a folder scan", {
+  dir <- local_safety_project(list("cohort.parquet" = "x"))
+  local_mocked_bindings(.git_file_list = function(path) NULL)
+
+  result <- check_repo_for_usrds_data(dir, quiet = TRUE)
+
+  expect_equal(result$path, "cohort.parquet")
+  expect_equal(attr(result, "scan"), "folder")
+})
+
+test_that("header lines are not read through symbolic links", {
+  skip_on_os("windows")
+  outside <- withr::local_tempdir()
+  writeLines(c("USRDS_ID,age", "1,50"), file.path(outside, "target.csv"))
+  dir <- local_safety_project(list("analysis.R" = "x <- 1"))
+  file.symlink(file.path(outside, "target.csv"), file.path(dir, "link.csv"))
+  headers <- 0
+  local_mocked_bindings(.header_columns = function(file) {
+    headers <<- headers + 1
+    character()
+  })
+
+  result <- check_repo_for_usrds_data(dir, quiet = TRUE)
+
+  expect_equal(nrow(result), 0)
+  expect_equal(headers, 0)
+})
+
+test_that("a failing check does not stop set_USRDS_wd()", {
+  dir <- local_safety_project(list("usrds/patients.parquet" = "x"))
+  local_usrds_session()
+  local_mocked_bindings(.git_file_list = function(path) stop("simulated"))
+
+  expect_message(
+    suppressWarnings(set_USRDS_wd(file.path(dir, "usrds"))),
+    "could not run: simulated"
+  )
+  expect_equal(.usrds_env$file_list$file_name, "patients.parquet")
+})
+
+test_that("a failing check keeps the converter's own error", {
+  source_dir <- withr::local_tempdir()
+  file.create(file.path(source_dir, "a.sas7bdat"))
+  dir <- local_safety_project(list("analysis.R" = "x <- 1"))
+  local_mocked_bindings(
+    .parquetize_usrds_file = function(input_path, output_path, overwrite = FALSE) {
+      dir.create(dirname(output_path), recursive = TRUE, showWarnings = FALSE)
+      stop("simulated read failure")
+    },
+    .git_file_list = function(path) stop("simulated check failure")
+  )
+
+  expect_message(
+    expect_error(
+      convert_usrds_to_parquet(source_dir, file.path(dir, "parquet")),
+      "simulated read failure"
+    ),
+    "could not run"
   )
 })

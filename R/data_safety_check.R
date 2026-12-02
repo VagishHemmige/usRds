@@ -69,7 +69,7 @@
       if (is.null(top)) {
         return(invisible(NULL))
       }
-      result <- check_repo_for_usrds_data(top, quiet = TRUE)
+      result <- .scan_for_usrds_data(top, "USRDS_ID", git_only = TRUE)
       if (nrow(result) > 0) {
         cli::cli_warn(c(
           "usRds data-safety check: git would commit {nrow(result)} file{?s} that may be USRDS data, in the repository at",
@@ -79,11 +79,16 @@
         ))
       }
     },
-    error = function(e) {
-      msg <- conditionMessage(e)
-      cli::cli_inform("usRds data-safety check could not run: {msg}")
-    }
+    error = .report_check_failure
   )
+  invisible(NULL)
+}
+
+# A failure of an automatic check is reported, never raised, so the work
+# the check accompanies (attaching, setting the folder, converting) goes on.
+.report_check_failure <- function(e) {
+  msg <- conditionMessage(e)
+  cli::cli_inform("usRds data-safety check could not run: {msg}")
   invisible(NULL)
 }
 
@@ -95,17 +100,22 @@
   if (!.safety_check_on() || !dir.exists(path)) {
     return(invisible(NULL))
   }
-  if (is.null(.git_toplevel(path))) {
-    return(invisible(NULL))
-  }
-  result <- check_repo_for_usrds_data(path, quiet = TRUE)
-  if (nrow(result) > 0) {
-    cli::cli_warn(c(
-      "The {what} is inside a git repository, and git would commit {nrow(result)} file{?s} in it that may be USRDS data:",
-      " " = "{.path {path}}",
-      .usrds_data_lines(result, max = 10),
-      .safety_check_advice(path)
-    ))
-  }
+  tryCatch(
+    {
+      if (is.null(.git_toplevel(path))) {
+        return(invisible(NULL))
+      }
+      result <- .scan_for_usrds_data(path, "USRDS_ID", git_only = TRUE)
+      if (nrow(result) > 0) {
+        cli::cli_warn(c(
+          "The {what} is inside a git repository, and git would commit {nrow(result)} file{?s} in it that may be USRDS data:",
+          " " = "{.path {path}}",
+          .usrds_data_lines(result, max = 10),
+          .safety_check_advice(path)
+        ))
+      }
+    },
+    error = .report_check_failure
+  )
   invisible(NULL)
 }

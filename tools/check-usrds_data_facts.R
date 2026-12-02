@@ -85,6 +85,11 @@ utils::write.csv(
 )
 writeLines("x", file.path(folder, "core", paste0("patient_", sentinel, ".csv")))
 writeLines("not a SAS file", file.path(folder, "core", "rxhist.sas7bdat"))
+# haven 2.6.0 keeps SAS formats in haven::meta(), not the format.sas attribute.
+suppressWarnings(haven::write_sas(
+  data.frame(USRDS_ID = c(1, 2, 3), FIRST_SE = as.Date("2010-01-01")),
+  file.path(folder, "core", "patients.sas7bdat")
+))
 
 report_file <- file.path(tempdir(), "facts-report.txt")
 diagnostics_file <- file.path(tempdir(), "facts-diagnostics.txt")
@@ -118,6 +123,8 @@ check(any(grepl("'MPAB'", report, fixed = TRUE)) &&
       "report: allowed codes are shown, so the checks above are not empty")
 check(any(grepl("rxhist.sas7bdat: FAILS", report, fixed = TRUE)),
       "report: a SAS file that does not open is reported")
+check(any(grepl("^FIRST_SE \\| Date \\(SAS format DATE", report)),
+      "report: the SAS format of a date column is shown")
 check(sum(grepl(sentinel, diagnostics, fixed = TRUE)) >= 3,
       "diagnostics: the sentinel values and file name are kept locally")
 

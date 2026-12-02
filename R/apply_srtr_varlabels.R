@@ -30,7 +30,7 @@ apply_srtr_varlabels <- function(df, dataset_key, verbose = FALSE) {
 
   if (nrow(vars_to_label) == 0) {
     if (verbose) {
-      message("No variable labels applied for ", dataset_key)
+      cli::cli_inform("No variable labels applied for {.val {dataset_key}}.")
     }
     return(df)
   }
@@ -43,7 +43,7 @@ apply_srtr_varlabels <- function(df, dataset_key, verbose = FALSE) {
     labelled::var_label(df[[var_match]]) <- label_text
 
     if (verbose) {
-      message("Labeled variable: ", var_match, " - ", label_text)
+      cli::cli_inform("Labeled variable {.var {var_match}}: {label_text}")
     }
   }
 

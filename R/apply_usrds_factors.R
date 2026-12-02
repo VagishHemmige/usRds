@@ -51,7 +51,7 @@ apply_usrds_factors <- function(df, file_key, verbose = FALSE) {
 
   if (nrow(vars_to_code) == 0) {
     if (verbose) {
-      message("No variables to label for ", file_key)
+      cli::cli_inform("No variables to label for {.val {file_key}}.")
     }
     return(df)
   }
@@ -73,11 +73,11 @@ apply_usrds_factors <- function(df, file_key, verbose = FALSE) {
       )
 
       if (verbose) {
-        message("Labeled variable: ", var_match, " with format: ", fmt)
+        cli::cli_inform("Labeled variable {.var {var_match}} with format {.val {fmt}}.")
       }
     } else {
       if (verbose) {
-        message("Unmapped format for variable: ", var_match, " (", fmt, ")")
+        cli::cli_inform("Unmapped format for variable {.var {var_match}} ({.val {fmt}}).")
       }
     }
   }

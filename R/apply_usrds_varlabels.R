@@ -37,7 +37,7 @@ apply_usrds_varlabels <- function(df, file_key, verbose = FALSE) {
 
   if (nrow(vars_to_label) == 0) {
     if (verbose) {
-      message("No variable labels applied for ", file_key)
+      cli::cli_inform("No variable labels applied for {.val {file_key}}.")
     }
     return(df)
   }
@@ -50,7 +50,7 @@ apply_usrds_varlabels <- function(df, file_key, verbose = FALSE) {
     labelled::var_label(df[[var_match]]) <- label_text
 
     if (verbose) {
-      message("Labeled variable: ", var_match, " - ", label_text)
+      cli::cli_inform("Labeled variable {.var {var_match}}: {label_text}")
     }
   }
 

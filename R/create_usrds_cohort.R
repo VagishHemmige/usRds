@@ -30,13 +30,12 @@
 create_usrds_cohort <- function(df, start_date, end_date) {
   #Error check
   if (!"USRDS_ID" %in% names(df)) {
-    stop("Data set must have a variable named 'USRDS_ID'", call. = FALSE)
+    cli::cli_abort("{.arg df} must have a variable named {.var USRDS_ID}.")
   }
 
   if (anyDuplicated(df$USRDS_ID) > 0) {
-    stop(
-      "USRDS_ID must be unique in df for cohort initialization",
-      call. = FALSE
+    cli::cli_abort(
+      "{.var USRDS_ID} must be unique in {.arg df} to start a cohort."
     )
   }
 

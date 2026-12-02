@@ -47,19 +47,19 @@ add_cohort_event <- function(
   if (
     !identical(attr(USRDS_cohort, "cohort_type", exact = TRUE), "USRDS_cohort")
   ) {
-    stop("USRDS_cohort must be a USRDS cohort object", call. = FALSE)
+    cli::cli_abort(c(
+      "{.arg USRDS_cohort} must be a USRDS cohort object.",
+      "i" = "Create one with {.fn create_usrds_cohort}."
+    ))
   }
 
   # tstart and tstop are relative to the baseline after finalization, so new
   # event dates could not be placed on the same time scale (#34).
   if (isTRUE(attr(USRDS_cohort, "finalized", exact = TRUE))) {
-    stop(
-      paste0(
-        "USRDS_cohort has already been finalized, so events can no longer be ",
-        "added. Call add_cohort_event() before finalize_usrds_cohort()."
-      ),
-      call. = FALSE
-    )
+    cli::cli_abort(c(
+      "{.arg USRDS_cohort} has already been finalized, so events can no longer be added.",
+      "i" = "Call {.fn add_cohort_event} before {.fn finalize_usrds_cohort}."
+    ))
   }
 
   # Check ID exists in both data frames
@@ -67,39 +67,32 @@ add_cohort_event <- function(
     !"USRDS_ID" %in% names(USRDS_cohort) ||
       !"USRDS_ID" %in% names(event_data_frame)
   ) {
-    stop("Both data frames must contain 'USRDS_ID'", call. = FALSE)
+    cli::cli_abort(
+      "Both {.arg USRDS_cohort} and {.arg event_data_frame} must contain {.var USRDS_ID}."
+    )
   }
 
   # Validate event_variable_name
   if (!is.character(event_variable_name) || length(event_variable_name) != 1) {
-    stop("event_variable_name must be a single character string", call. = FALSE)
+    cli::cli_abort("{.arg event_variable_name} must be a single character string.")
   }
 
   if (event_variable_name %in% names(USRDS_cohort)) {
-    stop(
-      sprintf(
-        "Variable '%s' already exists in USRDS_cohort",
-        event_variable_name
-      ),
-      call. = FALSE
+    cli::cli_abort(
+      "Variable {.var {event_variable_name}} already exists in {.arg USRDS_cohort}."
     )
   }
 
   # Validate event_date (must be a column name)
   if (!is.character(event_date) || length(event_date) != 1) {
-    stop(
-      "event_date must be a single column name (character string)",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg event_date} must be a single column name (a character string)."
     )
   }
 
   if (!event_date %in% names(event_data_frame)) {
-    stop(
-      sprintf(
-        "Event date variable '%s' not found in event_data_frame",
-        event_date
-      ),
-      call. = FALSE
+    cli::cli_abort(
+      "Event date variable {.var {event_date}} not found in {.arg event_data_frame}."
     )
   }
 

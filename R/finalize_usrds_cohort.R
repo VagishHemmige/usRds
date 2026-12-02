@@ -54,25 +54,25 @@ finalize_usrds_cohort <- function(USRDS_cohort, baseline_date_variable = NULL) {
   if (
     !identical(attr(USRDS_cohort, "cohort_type", exact = TRUE), "USRDS_cohort")
   ) {
-    stop("USRDS_cohort must be a USRDS cohort object", call. = FALSE)
+    cli::cli_abort(c(
+      "{.arg USRDS_cohort} must be a USRDS cohort object.",
+      "i" = "Create one with {.fn create_usrds_cohort}."
+    ))
   }
 
   if (!all(c("USRDS_ID", "tstart", "tstop") %in% names(USRDS_cohort))) {
-    stop("USRDS_cohort must contain USRDS_ID, tstart, and tstop", call. = FALSE)
+    cli::cli_abort(
+      "{.arg USRDS_cohort} must contain {.var USRDS_ID}, {.var tstart} and {.var tstop}."
+    )
   }
 
   # A second shift would subtract the baseline from times that are already
   # relative to it, so the time scale would be silently wrong (#34).
   if (isTRUE(attr(USRDS_cohort, "finalized", exact = TRUE))) {
-    stop(
-      paste0(
-        "USRDS_cohort has already been finalized; its tstart and tstop are ",
-        "already relative to the baseline. Call finalize_usrds_cohort() once, ",
-        "on the cohort returned by create_usrds_cohort() and the ",
-        "add_cohort_*() functions."
-      ),
-      call. = FALSE
-    )
+    cli::cli_abort(c(
+      "{.arg USRDS_cohort} has already been finalized; its {.var tstart} and {.var tstop} are already relative to the baseline.",
+      "i" = "Call {.fn finalize_usrds_cohort} once, on the cohort returned by {.fn create_usrds_cohort} and the {.code add_cohort_*()} functions."
+    ))
   }
 
   #Validate baseline_date_variable
@@ -82,18 +82,15 @@ finalize_usrds_cohort <- function(USRDS_cohort, baseline_date_variable = NULL) {
       !is.character(baseline_date_variable) ||
         length(baseline_date_variable) != 1
     ) {
-      stop(
-        "`baseline_date_variable` must be a single character string naming a column."
+      cli::cli_abort(
+        "{.arg baseline_date_variable} must be a single character string naming a column."
       )
     }
 
     ## 2. Must exist in the cohort
     if (!baseline_date_variable %in% names(USRDS_cohort)) {
-      stop(
-        sprintf(
-          "Baseline date variable '%s' not found in USRDS_cohort.",
-          baseline_date_variable
-        )
+      cli::cli_abort(
+        "Baseline date variable {.var {baseline_date_variable}} not found in {.arg USRDS_cohort}."
       )
     }
 
@@ -101,21 +98,15 @@ finalize_usrds_cohort <- function(USRDS_cohort, baseline_date_variable = NULL) {
     x <- USRDS_cohort[[baseline_date_variable]]
 
     if (!inherits(x, c("Date", "POSIXct", "POSIXt"))) {
-      stop(
-        sprintf(
-          "Baseline date variable '%s' must be of class Date or POSIXct.",
-          baseline_date_variable
-        )
+      cli::cli_abort(
+        "Baseline date variable {.var {baseline_date_variable}} must be a date or date-time variable."
       )
     }
 
     ## Optional but highly recommended: no missing values
     if (anyNA(x)) {
-      stop(
-        sprintf(
-          "Baseline date variable '%s' contains missing values.",
-          baseline_date_variable
-        )
+      cli::cli_abort(
+        "Baseline date variable {.var {baseline_date_variable}} contains missing values."
       )
     }
   }
@@ -148,12 +139,8 @@ finalize_usrds_cohort <- function(USRDS_cohort, baseline_date_variable = NULL) {
   neg_n <- sum(result$tstart < 0, na.rm = TRUE)
 
   if (neg_n > 0) {
-    warning(
-      sprintf(
-        "Negative tstart produced during finalization (%d rows affected)",
-        neg_n
-      ),
-      call. = FALSE
+    cli::cli_warn(
+      "Negative {.var tstart} produced during finalization ({neg_n} row{?s} affected)."
     )
   }
 

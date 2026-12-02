@@ -62,19 +62,19 @@ add_cohort_covariate <- function(
   if (
     !identical(attr(USRDS_cohort, "cohort_type", exact = TRUE), "USRDS_cohort")
   ) {
-    stop("USRDS_cohort must be a USRDS cohort object", call. = FALSE)
+    cli::cli_abort(c(
+      "{.arg USRDS_cohort} must be a USRDS cohort object.",
+      "i" = "Create one with {.fn create_usrds_cohort}."
+    ))
   }
 
   # tstart and tstop are relative to the baseline after finalization, so new
   # covariate dates could not be placed on the same time scale (#34).
   if (isTRUE(attr(USRDS_cohort, "finalized", exact = TRUE))) {
-    stop(
-      paste0(
-        "USRDS_cohort has already been finalized, so covariates can no longer ",
-        "be added. Call add_cohort_covariate() before finalize_usrds_cohort()."
-      ),
-      call. = FALSE
-    )
+    cli::cli_abort(c(
+      "{.arg USRDS_cohort} has already been finalized, so covariates can no longer be added.",
+      "i" = "Call {.fn add_cohort_covariate} before {.fn finalize_usrds_cohort}."
+    ))
   }
 
   # Check ID exists in both data frames
@@ -82,7 +82,9 @@ add_cohort_covariate <- function(
     !"USRDS_ID" %in% names(USRDS_cohort) ||
       !"USRDS_ID" %in% names(covariate_data_frame)
   ) {
-    stop("Both data frames must contain 'USRDS_ID'", call. = FALSE)
+    cli::cli_abort(
+      "Both {.arg USRDS_cohort} and {.arg covariate_data_frame} must contain {.var USRDS_ID}."
+    )
   }
 
   # Validate event_variable_name
@@ -90,57 +92,42 @@ add_cohort_covariate <- function(
     !is.character(covariate_variable_name) ||
       length(covariate_variable_name) != 1
   ) {
-    stop(
-      "covariate_variable_name must be a single character string",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg covariate_variable_name} must be a single character string."
     )
   }
 
   if (covariate_variable_name %in% names(USRDS_cohort)) {
-    stop(
-      sprintf(
-        "Variable '%s' already exists in USRDS_cohort",
-        covariate_variable_name
-      ),
-      call. = FALSE
+    cli::cli_abort(
+      "Variable {.var {covariate_variable_name}} already exists in {.arg USRDS_cohort}."
     )
   }
 
   # Validate covariate_date (must be a column name)
   if (!is.character(covariate_date) || length(covariate_date) != 1) {
-    stop(
-      "covariate_date must be a single column name (character string)",
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg covariate_date} must be a single column name (a character string)."
     )
   }
 
   if (!covariate_date %in% names(covariate_data_frame)) {
-    stop(
-      sprintf(
-        "Covariate date variable '%s' not found in covariate_data_frame",
-        covariate_date
-      ),
-      call. = FALSE
+    cli::cli_abort(
+      "Covariate date variable {.var {covariate_date}} not found in {.arg covariate_data_frame}."
     )
   }
 
   if (!is.null(covariate_value)) {
     # Must be a single character string
     if (!is.character(covariate_value) || length(covariate_value) != 1) {
-      stop(
-        "covariate_value must be a single character string naming a column in covariate_data_frame",
-        call. = FALSE
+      cli::cli_abort(
+        "{.arg covariate_value} must be a single character string naming a column in {.arg covariate_data_frame}."
       )
     }
 
     # Must exist in covariate_data_frame
     if (!covariate_value %in% names(covariate_data_frame)) {
-      stop(
-        sprintf(
-          "covariate_value '%s' not found in covariate_data_frame",
-          covariate_value
-        ),
-        call. = FALSE
+      cli::cli_abort(
+        "Column {.var {covariate_value}} named in {.arg covariate_value} is not in {.arg covariate_data_frame}."
       )
     }
   }

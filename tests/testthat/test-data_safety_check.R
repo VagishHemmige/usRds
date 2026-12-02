@@ -412,15 +412,25 @@ test_that("with warn = 2, the converter keeps its own error", {
 
   # A plain error handler, with no warning handler in between, as a user's
   # tryCatch() would be (ChatGPT on a8af431): it must see the conversion's
-  # own error, not the finding promoted to an error during cleanup. Any
-  # warning handler here would muffle the finding before R could promote
-  # it, so the finding itself is left to testthat, which reports it as a
-  # warning; the ordinary-warning test above checks its text.
-  err <- tryCatch(
-    convert_usrds_to_parquet(source_dir, file.path(dir, "parquet")),
-    error = identity
+  # own error, not the finding promoted to an error during cleanup.
+  # The warning handler (Gemini on 2cd1094) muffles only while warn is below
+  # 2, as it is during the converter's check after the fix. Without the fix
+  # warn stays 2, the handler leaves the finding alone, and R promotes it.
+  warned <- NULL
+  err <- withCallingHandlers(
+    tryCatch(
+      convert_usrds_to_parquet(source_dir, file.path(dir, "parquet")),
+      error = identity
+    ),
+    warning = function(w) {
+      if (getOption("warn", 0) < 2) {
+        warned <<- conditionMessage(w)
+        invokeRestart("muffleWarning")
+      }
+    }
   )
   expect_match(conditionMessage(err), "simulated read failure")
+  expect_match(warned, "a.parquet")
 })
 
 test_that("the converter's own error is kept when target_dir is missing", {

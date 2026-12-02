@@ -134,7 +134,7 @@
   path <- found$path
   result <- found$result
   advice_call <- .advice_call(path)
-  if (after_error && getOption("warn") > 1) {
+  if (after_error && isTRUE(getOption("warn", 0) > 1)) {
     old_warn <- options(warn = 1)
     on.exit(options(old_warn), add = TRUE)
   }

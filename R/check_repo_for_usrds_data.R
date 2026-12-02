@@ -196,6 +196,9 @@ check_repo_for_usrds_data <- function(
   if (!nzchar(git)) {
     return(NULL)
   }
+  # Forward slashes and no trailing separator, so the quoted path survives
+  # the Windows command line (a trailing backslash would escape the quote).
+  path <- normalizePath(path, winslash = "/", mustWork = TRUE)
   inside <- suppressWarnings(system2(
     git,
     c("-C", shQuote(path), "rev-parse", "--is-inside-work-tree"),

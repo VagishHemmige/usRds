@@ -13,9 +13,10 @@
   Year,
   file_directory,
   variablelist,
-  usrds_ids = NULL
+  usrds_ids = NULL,
+  call = rlang::caller_env()
 ) {
-  message("Reading file: ", file_path)
+  cli::cli_inform("Reading file {.file {file_path}}")
 
   if (file_suffix == "parquet") {
     file_data <- arrow::read_parquet(file_path) |>
@@ -49,7 +50,14 @@
       dplyr::select(dplyr::any_of(variablelist)) |>
       .filter_in("USRDS_ID", usrds_ids)
   } else {
-    stop("Unsupported file type: ", file_suffix)
+    cli::cli_abort(
+      c(
+        "Unsupported file type {.val {file_suffix}} for",
+        " " = "{.file {file_path}}",
+        "i" = "Claim files are read as Parquet, CSV or SAS ({.file .sas7bdat})."
+      ),
+      call = call
+    )
   }
 
   .standardise_revenue_lines(file_data, file_path)
@@ -147,6 +155,8 @@
 #' }
 get_IN_REV_costs <- function(years, usrds_ids = NULL, drop_total_lines = TRUE) {
   .local_arrow_options()
+  # Errors from the file readers name this function, not the reader.
+  call <- rlang::current_env()
   if (!is.logical(drop_total_lines) || length(drop_total_lines) != 1 || is.na(drop_total_lines)) {
     cli::cli_abort("{.arg drop_total_lines} must be {.code TRUE} or {.code FALSE}.")
   }
@@ -175,6 +185,7 @@ get_IN_REV_costs <- function(years, usrds_ids = NULL, drop_total_lines = TRUE) {
     purrr::pmap(.f = function(...) {
       .load_individual_file_IN_REV_costs(
         ...,
+        call = call,
         variablelist = variablelist,
         usrds_ids = usrds_ids
       )

@@ -14,9 +14,10 @@
   Year,
   file_directory,
   icd_codes = NULL,
-  usrds_ids = NULL
+  usrds_ids = NULL,
+  call = rlang::caller_env()
 ) {
-  message("Reading file: ", file_path)
+  cli::cli_inform("Reading file {.file {file_path}}")
 
   if (file_suffix == "parquet") {
     temp <- arrow::read_parquet(file_path) |>
@@ -49,7 +50,14 @@
       .filter_in("USRDS_ID", usrds_ids) |>
       dplyr::select("USRDS_ID", "DIAG", "CLM_FROM", "CLM_THRU", "HCFASAF")
   } else {
-    stop("Unsupported file type: ", file_suffix)
+    cli::cli_abort(
+      c(
+        "Unsupported file type {.val {file_suffix}} for",
+        " " = "{.file {file_path}}",
+        "i" = "Claim files are read as Parquet, CSV or SAS ({.file .sas7bdat})."
+      ),
+      call = call
+    )
   }
 
   return(temp)
@@ -105,6 +113,8 @@
 
 get_PS_ICD <- function(icd_codes = NULL, years, usrds_ids = NULL) {
   .local_arrow_options()
+  # Errors from the file readers name this function, not the reader.
+  call <- rlang::current_env()
   .check_valid_years(
     years = years,
     file_keys = PS_ICD$file_root,
@@ -112,7 +122,7 @@ get_PS_ICD <- function(icd_codes = NULL, years, usrds_ids = NULL) {
   )
 
   if (is.null(icd_codes)) {
-    message("No ICD codes specified; returning all diagnosis claims.")
+    cli::cli_inform("No ICD codes specified; returning all diagnosis claims.")
   }
 
   .usrds_env$file_list |>
@@ -122,6 +132,7 @@ get_PS_ICD <- function(icd_codes = NULL, years, usrds_ids = NULL) {
     purrr::pmap(.f = function(...) {
       .load_individual_file_PS_ICD(
         ...,
+        call = call,
         icd_codes = icd_codes,
         usrds_ids = usrds_ids
       )

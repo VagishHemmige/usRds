@@ -136,9 +136,16 @@ convert_usrds_to_parquet <- function(
   }
   # Runs even if a file fails, so files already written are checked too.
   # A missing target_dir is left to the error the conversion itself raises.
+  # After a failure, a finding is printed as a warning even under
+  # options(warn = 2), so it cannot replace the conversion's own error.
+  completed <- FALSE
   if (!missing(target_dir)) {
     on.exit(
-      .check_folder_not_committed(target_dir, "Parquet output folder"),
+      .check_folder_not_committed(
+        target_dir,
+        "Parquet output folder",
+        after_error = !completed
+      ),
       add = TRUE
     )
   }
@@ -162,6 +169,7 @@ convert_usrds_to_parquet <- function(
     file_df$output_path,
     ~ .parquetize_usrds_file(.x, .y, overwrite = overwrite)
   )
+  completed <- TRUE
 
   invisible(file_df)
 }

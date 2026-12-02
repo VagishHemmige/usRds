@@ -105,8 +105,10 @@
 # The check run by set_USRDS_wd() and convert_usrds_to_parquet() on a folder
 # they read or write: a warning when the folder is inside a git repository
 # and git would commit files in it that look like USRDS data. `what` names
-# the folder in the message.
-.check_folder_not_committed <- function(path, what) {
+# the folder in the message. With `after_error = TRUE` (an exit hook running
+# after its caller failed) a finding is printed at once rather than raised,
+# whatever options(warn = ) says.
+.check_folder_not_committed <- function(path, what, after_error = FALSE) {
   # A path that is not a single existing folder is left to the calling
   # function to report; the check must not raise an error of its own.
   if (
@@ -132,6 +134,10 @@
   path <- found$path
   result <- found$result
   advice_call <- .advice_call(path)
+  if (after_error && getOption("warn") > 1) {
+    old_warn <- options(warn = 1)
+    on.exit(options(old_warn), add = TRUE)
+  }
   cli::cli_warn(c(
     "The {what} is inside a git repository, and git would commit {nrow(result)} file{?s} in it that may be USRDS data:",
     " " = "{.path {path}}",

@@ -397,7 +397,7 @@ test_that("set_USRDS_wd() checks before changing anything", {
   expect_equal(.usrds_env$file_list, before_map)
 })
 
-test_that("with warn = 2, the converter keeps its own error and still shows a finding", {
+test_that("with warn = 2, the converter keeps its own error", {
   source_dir <- withr::local_tempdir()
   file.create(file.path(source_dir, c("a.sas7bdat", "b.sas7bdat")))
   dir <- local_safety_project(list("analysis.R" = "x <- 1"))
@@ -410,13 +410,17 @@ test_that("with warn = 2, the converter keeps its own error and still shows a fi
   )
   withr::local_options(warn = 2)
 
-  expect_warning(
-    expect_error(
-      convert_usrds_to_parquet(source_dir, file.path(dir, "parquet")),
-      "simulated read failure"
-    ),
-    "a.parquet"
+  # A plain error handler, with no warning handler in between, as a user's
+  # tryCatch() would be (ChatGPT on a8af431): it must see the conversion's
+  # own error, not the finding promoted to an error during cleanup. Any
+  # warning handler here would muffle the finding before R could promote
+  # it, so the finding itself is left to testthat, which reports it as a
+  # warning; the ordinary-warning test above checks its text.
+  err <- tryCatch(
+    convert_usrds_to_parquet(source_dir, file.path(dir, "parquet")),
+    error = identity
   )
+  expect_match(conditionMessage(err), "simulated read failure")
 })
 
 test_that("the converter's own error is kept when target_dir is missing", {

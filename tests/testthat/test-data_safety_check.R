@@ -372,3 +372,68 @@ test_that(".onAttach() runs the attach check on the working directory", {
 
   expect_warning(.onAttach(NULL, "usRds"), "cohort.parquet")
 })
+
+# Review fixes, round 3 (ChatGPT on c64e9bb) --------------------------------
+
+test_that("set_USRDS_wd() checks before changing anything", {
+  # With warnings promoted to errors, a finding must stop set_USRDS_wd()
+  # before it changes USRDS_WD or the file map.
+  dir <- local_safety_project(list(
+    "old/patients.parquet" = "x",
+    "new/patients.parquet" = "x",
+    ".gitignore" = "old/"
+  ))
+  local_usrds_session()
+  suppressMessages(set_USRDS_wd(file.path(dir, "old")))
+  before_wd <- Sys.getenv("USRDS_WD")
+  before_map <- .usrds_env$file_list
+  withr::local_options(warn = 2)
+
+  expect_error(
+    suppressMessages(set_USRDS_wd(file.path(dir, "new"))),
+    "may be USRDS data"
+  )
+  expect_equal(Sys.getenv("USRDS_WD"), before_wd)
+  expect_equal(.usrds_env$file_list, before_map)
+})
+
+test_that("with warn = 2, the converter keeps its own error and still shows a finding", {
+  source_dir <- withr::local_tempdir()
+  file.create(file.path(source_dir, c("a.sas7bdat", "b.sas7bdat")))
+  dir <- local_safety_project(list("analysis.R" = "x <- 1"))
+  local_mocked_bindings(
+    .parquetize_usrds_file = function(input_path, output_path, overwrite = FALSE) {
+      if (grepl("b\\.sas7bdat$", input_path)) stop("simulated read failure")
+      dir.create(dirname(output_path), recursive = TRUE, showWarnings = FALSE)
+      writeLines("x", output_path)
+    }
+  )
+  withr::local_options(warn = 2)
+
+  expect_warning(
+    expect_error(
+      convert_usrds_to_parquet(source_dir, file.path(dir, "parquet")),
+      "simulated read failure"
+    ),
+    "a.parquet"
+  )
+})
+
+test_that("the converter's own error is kept when target_dir is missing", {
+  source_dir <- withr::local_tempdir()
+
+  expect_error(convert_usrds_to_parquet(source_dir), "target_dir")
+})
+
+test_that("a folder scan leaves out files reached through a linked folder", {
+  skip_on_os("windows")
+  outside <- withr::local_tempdir()
+  writeLines("x", file.path(outside, "patients.parquet"))
+  dir <- local_safety_project(list("analysis.R" = "x <- 1"), git = FALSE)
+  expect_true(file.symlink(outside, file.path(dir, "linked")))
+
+  result <- check_repo_for_usrds_data(dir, quiet = TRUE)
+
+  expect_equal(attr(result, "scan"), "folder")
+  expect_equal(nrow(result), 0)
+})

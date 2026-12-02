@@ -76,6 +76,10 @@ set_USRDS_wd <- function(
   }
   normalized <- normalizePath(path, winslash = "/", mustWork = TRUE)
 
+  # Before anything changes, so a finding promoted to an error (warn = 2)
+  # leaves USRDS_WD, .Renviron and the file map as they were.
+  .check_folder_not_committed(normalized, "USRDS data folder")
+
   # Set for current session
   Sys.setenv(USRDS_WD = normalized)
 
@@ -104,8 +108,6 @@ set_USRDS_wd <- function(
 
     message("Restart R or call `Sys.getenv(\"USRDS_WD\")` to confirm.")
   }
-
-  .check_folder_not_committed(normalized, "USRDS data folder")
 
   .usrds_env$format_preference <- format_preference
   .usrds_env$exclude <- exclude

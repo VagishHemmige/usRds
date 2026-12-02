@@ -135,10 +135,13 @@ convert_usrds_to_parquet <- function(
     stop(paste("Source directory does not exist:", source_dir))
   }
   # Runs even if a file fails, so files already written are checked too.
-  on.exit(
-    .check_folder_not_committed(target_dir, "Parquet output folder"),
-    add = TRUE
-  )
+  # A missing target_dir is left to the error the conversion itself raises.
+  if (!missing(target_dir)) {
+    on.exit(
+      .check_folder_not_committed(target_dir, "Parquet output folder"),
+      add = TRUE
+    )
+  }
 
   file_list <- list.files(source_dir, recursive = TRUE, full.names = TRUE)
   file_df <- tibble::tibble(

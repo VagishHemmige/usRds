@@ -52,7 +52,9 @@ The check is read-only. It reads file names, and the first line of
 \code{.csv}, \code{.tsv} and \code{.txt} files to find column names. It does not read
 any other content, and reports paths only. It opens only files that are
 inside \code{path} once links are resolved, so a link, or a file in a linked
-folder, is not opened.
+folder, is not opened, and a folder scan leaves out files reached through
+a linked folder. On Windows, R cannot always resolve links (see
+\code{\link[=normalizePath]{normalizePath()}}), so there this boundary is not guaranteed.
 
 usRds also runs this check by itself, and warns about what it finds:
 when the package is attached (on the git repository containing the working

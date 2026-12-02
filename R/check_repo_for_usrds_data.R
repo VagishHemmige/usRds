@@ -26,7 +26,9 @@
 #' `.csv`, `.tsv` and `.txt` files to find column names. It does not read
 #' any other content, and reports paths only. It opens only files that are
 #' inside `path` once links are resolved, so a link, or a file in a linked
-#' folder, is not opened.
+#' folder, is not opened, and a folder scan leaves out files reached through
+#' a linked folder. On Windows, R cannot always resolve links (see
+#' [normalizePath()]), so there this boundary is not guaranteed.
 #'
 #' usRds also runs this check by itself, and warns about what it finds:
 #' when the package is attached (on the git repository containing the working
@@ -174,7 +176,16 @@ check_repo_for_usrds_data <- function(
   }
   files <- list.files(path, recursive = TRUE, all.files = TRUE, no.. = TRUE)
   files <- files[!grepl("(^|/)\\.git/", files)]
-  list(files = files, scan = "folder")
+  # list.files() follows linked folders; leave out what they reach, so files
+  # outside the folder are neither reported nor opened.
+  root <- normalizePath(path, winslash = "/", mustWork = TRUE)
+  inside <- vapply(
+    files,
+    function(f) .resolves_inside(file.path(path, f), root, allow_link = TRUE),
+    logical(1),
+    USE.NAMES = FALSE
+  )
+  list(files = files[inside], scan = "folder")
 }
 
 # The files git would commit under `path`, relative to it: tracked files and
@@ -263,12 +274,14 @@ check_repo_for_usrds_data <- function(
   NA_character_
 }
 
-# TRUE when `file` is not itself a link and resolves to a path inside
-# `root` (already resolved). normalizePath() resolves links in every folder
-# of the path, on Windows as well, so a file reached through a linked folder
-# resolves outside `root`. Anything that cannot be resolved is not opened.
-.resolves_inside <- function(file, root) {
-  if (isTRUE(nzchar(Sys.readlink(file)))) {
+# TRUE when `file` resolves to a path inside `root` (already resolved) and,
+# unless `allow_link`, is not itself a link. normalizePath() resolves links
+# in every folder of the path, so a file reached through a linked folder
+# resolves outside `root`. Anything that cannot be resolved is FALSE. On
+# Windows, normalizePath() can fall back to a path it has not resolved
+# (see its help page), so a link it cannot resolve may still pass.
+.resolves_inside <- function(file, root, allow_link = FALSE) {
+  if (!allow_link && isTRUE(nzchar(Sys.readlink(file)))) {
     return(FALSE)
   }
   resolved <- tryCatch(

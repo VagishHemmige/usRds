@@ -24,7 +24,9 @@
 #'
 #' The check is read-only. It reads file names, and the first line of
 #' `.csv`, `.tsv` and `.txt` files to find column names. It does not read
-#' any other content, does not open symbolic links, and reports paths only.
+#' any other content, and reports paths only. It opens only files that are
+#' inside `path` once links are resolved, so a link, or a file in a linked
+#' folder, is not opened.
 #'
 #' usRds also runs this check by itself, and warns about what it finds:
 #' when the package is attached (on the git repository containing the working
@@ -116,9 +118,12 @@ check_repo_for_usrds_data <- function(
   usrds_name <- .is_usrds_file(
     tolower(tools::file_path_sans_ext(basename(files)))
   )
+  root <- normalizePath(path, winslash = "/", mustWork = TRUE)
   reasons <- vapply(
     seq_along(files),
-    function(i) .usrds_data_reason(files[i], path, id_columns, usrds_name[i]),
+    function(i) {
+      .usrds_data_reason(files[i], path, id_columns, usrds_name[i], root)
+    },
     character(1)
   )
   found <- !is.na(reasons)
@@ -235,8 +240,8 @@ check_repo_for_usrds_data <- function(
 .usrds_header_types <- c("csv", "tsv", "txt")
 
 # Why `file` looks like USRDS data, or NA. `usrds_name` says whether its
-# name, without extension, is a USRDS file name.
-.usrds_data_reason <- function(file, path, id_columns, usrds_name) {
+# name, without extension, is a USRDS file name; `root` is `path` resolved.
+.usrds_data_reason <- function(file, path, id_columns, usrds_name, root) {
   extension <- tolower(tools::file_ext(file))
   if (extension %in% .usrds_data_types) {
     return(paste0("data file type (.", extension, ")"))
@@ -244,10 +249,11 @@ check_repo_for_usrds_data <- function(
   if (extension %in% .usrds_named_types && usrds_name) {
     return("USRDS file name")
   }
-  # A symbolic link is not opened: git commits the link, not what it points
-  # to, and the target can be outside the folder being checked.
+  # Only files that resolve to a place inside the folder are opened. A link,
+  # or a file under a linked folder, can point anywhere; git commits the
+  # link, not its target.
   if (extension %in% .usrds_header_types &&
-    !.is_symlink(file.path(path, file))) {
+    .resolves_inside(file.path(path, file), root)) {
     header <- .header_columns(file.path(path, file))
     hit <- id_columns[toupper(id_columns) %in% toupper(header)]
     if (length(hit) > 0) {
@@ -257,8 +263,28 @@ check_repo_for_usrds_data <- function(
   NA_character_
 }
 
-.is_symlink <- function(file) {
-  isTRUE(nzchar(Sys.readlink(file)))
+# TRUE when `file` is not itself a link and resolves to a path inside
+# `root` (already resolved). normalizePath() resolves links in every folder
+# of the path, on Windows as well, so a file reached through a linked folder
+# resolves outside `root`. Anything that cannot be resolved is not opened.
+.resolves_inside <- function(file, root) {
+  if (isTRUE(nzchar(Sys.readlink(file)))) {
+    return(FALSE)
+  }
+  resolved <- tryCatch(
+    normalizePath(file, winslash = "/", mustWork = TRUE),
+    error = function(e) NA_character_,
+    warning = function(w) NA_character_
+  )
+  if (is.na(resolved)) {
+    return(FALSE)
+  }
+  prefix <- paste0(sub("/$", "", root), "/")
+  if (.Platform$OS.type == "windows") {
+    startsWith(tolower(resolved), tolower(prefix))
+  } else {
+    startsWith(resolved, prefix)
+  }
 }
 
 # Column names from the first line of a delimited text file.

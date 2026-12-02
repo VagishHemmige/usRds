@@ -50,7 +50,9 @@ skipped, as made-up test data.
 
 The check is read-only. It reads file names, and the first line of
 \code{.csv}, \code{.tsv} and \code{.txt} files to find column names. It does not read
-any other content, does not open symbolic links, and reports paths only.
+any other content, and reports paths only. It opens only files that are
+inside \code{path} once links are resolved, so a link, or a file in a linked
+folder, is not opened.
 
 usRds also runs this check by itself, and warns about what it finds:
 when the package is attached (on the git repository containing the working

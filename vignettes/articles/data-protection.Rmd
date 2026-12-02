@@ -115,8 +115,8 @@ values removed, and made-up example data are safer ways to get help.
   in `.gitignore` are not reported. A file git already tracks is still
   reported: `.gitignore` does not untrack it, so remove it from git with
   `git rm --cached`, and treat data that was already pushed as a disclosure.
-  It reads file names and header lines only (not through symbolic links),
-  and reports paths only.
+  It reads file names and header lines only, never through a link to a
+  place outside the folder, and reports paths only.
 - **It runs that check by itself in three places,** and warns about what it
   finds, listing at most ten files:
   - when you attach the package with `library(usRds)`, on the git

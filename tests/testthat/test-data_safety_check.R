@@ -295,3 +295,80 @@ test_that("a failing check keeps the converter's own error", {
     "could not run"
   )
 })
+
+# Review fixes, round 2 (ChatGPT on d3a3a70, Gemini on e609169) ----------
+
+local_header_spy <- function(env = parent.frame()) {
+  calls <- new.env()
+  calls$n <- 0
+  local_mocked_bindings(
+    .header_columns = function(file) {
+      calls$n <- calls$n + 1
+      character()
+    },
+    .env = env
+  )
+  calls
+}
+
+test_that("header lines are not read through a linked folder", {
+  skip_on_os("windows")
+  outside <- withr::local_tempdir()
+  writeLines(c("USRDS_ID,age", "1,50"), file.path(outside, "target.csv"))
+  dir <- local_safety_project(list("analysis.R" = "x <- 1"), git = FALSE)
+  expect_true(file.symlink(outside, file.path(dir, "linked")))
+  spy <- local_header_spy()
+
+  result <- check_repo_for_usrds_data(dir, quiet = TRUE)
+
+  expect_equal(attr(result, "scan"), "folder")
+  expect_equal(nrow(result), 0)
+  expect_equal(spy$n, 0)
+})
+
+test_that("header lines are still read from regular files in the folder", {
+  dir <- local_safety_project(
+    list("out/cohort.csv" = c("USRDS_ID,age", "1,50")),
+    git = FALSE
+  )
+
+  result <- check_repo_for_usrds_data(dir, quiet = TRUE)
+
+  expect_equal(result$reason, "identifier column (USRDS_ID)")
+})
+
+test_that("the folder checks handle quotes and a trailing slash in the path", {
+  skip_on_os("windows")
+  dir <- local_safety_project(list('odd "name"/patients.parquet' = "x"))
+  folder <- paste0(file.path(dir, 'odd "name"'), "/")
+
+  expect_warning(
+    .check_folder_not_committed(folder, "USRDS data folder"),
+    'check_repo_for_usrds_data\\(".*odd \\\\"name\\\\""\\)'
+  )
+})
+
+test_that("the folder checks ignore a path that is not a single folder", {
+  expect_silent(.check_folder_not_committed(NULL, "Parquet output folder"))
+  expect_silent(.check_folder_not_committed(c("a", "b"), "Parquet output folder"))
+  expect_silent(.check_folder_not_committed(NA_character_, "Parquet output folder"))
+})
+
+test_that("a finding is a warning even with options(warn = 2), not a failed check", {
+  dir <- local_safety_project(list("usrds/patients.parquet" = "x"))
+  withr::local_options(warn = 2)
+
+  # The user asked for warnings to stop the call; the finding must not be
+  # reported as a check that "could not run".
+  expect_no_message(expect_error(
+    .check_folder_not_committed(file.path(dir, "usrds"), "USRDS data folder"),
+    "may be USRDS data"
+  ))
+})
+
+test_that(".onAttach() runs the attach check on the working directory", {
+  dir <- local_safety_project(list("cohort.parquet" = "x"))
+  withr::local_dir(dir)
+
+  expect_warning(.onAttach(NULL, "usRds"), "cohort.parquet")
+})

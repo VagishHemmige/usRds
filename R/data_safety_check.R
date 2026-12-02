@@ -15,6 +15,9 @@
   if (!nzchar(git) || !dir.exists(path)) {
     return(NULL)
   }
+  # Forward slashes and no trailing separator, so the quoted path survives
+  # the Windows command line (a trailing backslash would escape the quote).
+  path <- normalizePath(path, winslash = "/", mustWork = TRUE)
   top <- suppressWarnings(system2(
     git,
     c("-C", shQuote(path), "rev-parse", "--show-toplevel"),
@@ -41,19 +44,19 @@
   lines
 }
 
-# The advice every automatic check ends with.
-# The lines are cli templates evaluated in the caller, so the path is written
-# into them with its braces doubled rather than interpolated.
-.safety_check_advice <- function(path) {
-  call <- gsub(
-    "([{}])", "\\1\\1",
-    paste0("check_repo_for_usrds_data(\"", path, "\")")
-  )
-  c(
-    "i" = "Move these files outside the repository, or list them in {.file .gitignore}; a file git already tracks also needs {.code git rm --cached}.",
-    "i" = paste0("{.code ", call, "} lists every file and its reason."),
-    "i" = "Turn these checks off with {.code options(usRds.safety_check = FALSE)}."
-  )
+# The advice every automatic check ends with. It refers to `advice_call`,
+# which the caller defines with .advice_call(), so the path is interpolated
+# as a value and quotes, backslashes or braces in it cannot break the
+# template.
+.safety_check_advice <- c(
+  "i" = "Move these files outside the repository, or list them in {.file .gitignore}; a file git already tracks also needs {.code git rm --cached}.",
+  "i" = "{.code {advice_call}} lists every file and its reason.",
+  "i" = "Turn these checks off with {.code options(usRds.safety_check = FALSE)}."
+)
+
+# The call that lists every file, as R code a user can paste.
+.advice_call <- function(path) {
+  paste0("check_repo_for_usrds_data(", encodeString(path, quote = "\""), ")")
 }
 
 # The check run by .onAttach(): the git repository containing the working
@@ -63,24 +66,31 @@
   if (!.safety_check_on() || nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_"))) {
     return(invisible(NULL))
   }
-  tryCatch(
+  # Only the check itself is guarded; a finding is an ordinary warning, so
+  # options(warn = 2) turns it into an error as the user asked.
+  found <- tryCatch(
     {
       top <- .git_toplevel(path)
       if (is.null(top)) {
-        return(invisible(NULL))
-      }
-      result <- .scan_for_usrds_data(top, "USRDS_ID", git_only = TRUE)
-      if (nrow(result) > 0) {
-        cli::cli_warn(c(
-          "usRds data-safety check: git would commit {nrow(result)} file{?s} that may be USRDS data, in the repository at",
-          " " = "{.path {top}}",
-          .usrds_data_lines(result, max = 10),
-          .safety_check_advice(top)
-        ))
+        NULL
+      } else {
+        list(top = top, result = .scan_for_usrds_data(top, "USRDS_ID", git_only = TRUE))
       }
     },
     error = .report_check_failure
   )
+  if (is.null(found) || nrow(found$result) == 0) {
+    return(invisible(NULL))
+  }
+  top <- found$top
+  result <- found$result
+  advice_call <- .advice_call(top)
+  cli::cli_warn(c(
+    "usRds data-safety check: git would commit {nrow(result)} file{?s} that may be USRDS data, in the repository at",
+    " " = "{.path {top}}",
+    .usrds_data_lines(result, max = 10),
+    .safety_check_advice
+  ))
   invisible(NULL)
 }
 
@@ -97,25 +107,36 @@
 # and git would commit files in it that look like USRDS data. `what` names
 # the folder in the message.
 .check_folder_not_committed <- function(path, what) {
-  if (!.safety_check_on() || !dir.exists(path)) {
+  # A path that is not a single existing folder is left to the calling
+  # function to report; the check must not raise an error of its own.
+  if (
+    !.safety_check_on() || !is.character(path) || length(path) != 1 ||
+      is.na(path) || !dir.exists(path)
+  ) {
     return(invisible(NULL))
   }
-  tryCatch(
+  found <- tryCatch(
     {
+      path <- normalizePath(path, winslash = "/", mustWork = TRUE)
       if (is.null(.git_toplevel(path))) {
-        return(invisible(NULL))
-      }
-      result <- .scan_for_usrds_data(path, "USRDS_ID", git_only = TRUE)
-      if (nrow(result) > 0) {
-        cli::cli_warn(c(
-          "The {what} is inside a git repository, and git would commit {nrow(result)} file{?s} in it that may be USRDS data:",
-          " " = "{.path {path}}",
-          .usrds_data_lines(result, max = 10),
-          .safety_check_advice(path)
-        ))
+        NULL
+      } else {
+        list(path = path, result = .scan_for_usrds_data(path, "USRDS_ID", git_only = TRUE))
       }
     },
     error = .report_check_failure
   )
+  if (is.null(found) || nrow(found$result) == 0) {
+    return(invisible(NULL))
+  }
+  path <- found$path
+  result <- found$result
+  advice_call <- .advice_call(path)
+  cli::cli_warn(c(
+    "The {what} is inside a git repository, and git would commit {nrow(result)} file{?s} in it that may be USRDS data:",
+    " " = "{.path {path}}",
+    .usrds_data_lines(result, max = 10),
+    .safety_check_advice
+  ))
   invisible(NULL)
 }

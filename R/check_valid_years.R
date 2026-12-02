@@ -52,9 +52,12 @@
   if (length(invalid_years) > 0) {
     # The plural is built in R: a substituted string such as {label} resets
     # cli's quantity, so {?s} after it cannot see the number of years.
+    # The years are collapsed in R too: cli would shorten a long vector with
+    # an ellipsis, and every missing year must be named.
     years_are <- if (length(invalid_years) == 1) "year is" else "years are"
+    years <- paste(invalid_years, collapse = ", ")
     cli::cli_abort(
-      "The following {years_are} not available for {label}: {invalid_years}.",
+      "The following {years_are} not available for {label}: {years}.",
       call = call
     )
   }

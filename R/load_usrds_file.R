@@ -101,7 +101,9 @@ load_usrds_file <- function(
   # ---- Filter by USRDS_ID if requested ----
   if (!is.null(usrds_ids)) {
     if (!"USRDS_ID" %in% names(df)) {
-      cli::cli_warn("{.var USRDS_ID} not found in this file; skipping filter.")
+      cli::cli_warn(
+        "{.var USRDS_ID} not found in {.val {file_key}}; skipping the {.arg usrds_ids} filter, so all rows are returned."
+      )
     } else {
       df <- dplyr::filter(df, .data$USRDS_ID %in% usrds_ids)
     }

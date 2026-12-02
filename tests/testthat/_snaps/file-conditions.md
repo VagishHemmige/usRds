@@ -31,7 +31,7 @@
         show_col_types = FALSE))
     Condition
       Warning:
-      `USRDS_ID` not found in this file; skipping filter.
+      `USRDS_ID` not found in "PAYHIST"; skipping the `usrds_ids` filter, so all rows are returned.
 
 # .check_valid_years() conditions
 
@@ -47,7 +47,7 @@
       .check_valid_years(2009:2011, "ps2010a", label = "Physician/Supplier ICD files")
     Condition
       Error:
-      ! The following years are not available for Physician/Supplier ICD files: 2009 and 2011.
+      ! The following years are not available for Physician/Supplier ICD files: 2009, 2011.
 
 # convert_usrds_to_parquet() conditions that need no Arrow
 

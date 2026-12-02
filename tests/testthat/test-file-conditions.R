@@ -71,3 +71,16 @@ test_that("convert_usrds_to_parquet() conditions that need no Arrow", {
   expect_snapshot(.parquetize_usrds_file("source/ps2010a.txt", "existing.parquet"))
   expect_snapshot(error = TRUE, .parquetize_usrds_file("source/ps2010a.txt", "out/ps2010a.parquet"))
 })
+
+test_that(".check_valid_years() lists every unavailable year, however many", {
+  # cli shortens long interpolated vectors; a coverage check must not.
+  local_mapped_file("usrds/ps2030a.csv", "ps2030a", "csv")
+  .usrds_env$file_list$Year <- 2030
+
+  message <- tryCatch(
+    .check_valid_years(2000:2024, "ps2030a"),
+    error = conditionMessage
+  )
+
+  for (year in 2000:2024) expect_match(message, as.character(year))
+})

@@ -25,11 +25,12 @@ test_that("claim readers say which file they read and stop on an unknown type", 
     .load_individual_file_PS_ICD = list(),
     .load_individual_file_PS_REV_costs = list(variablelist = "USRDS_ID")
   )
+  # Each snapshot starts with the reader's name, so a change shows which one.
   for (reader in names(readers)) {
-    expect_snapshot(
-      error = TRUE,
+    expect_snapshot(error = TRUE, {
+      cat(reader, "\n")
       do.call(reader, c(args, readers[[reader]]))
-    )
+    })
   }
 })
 

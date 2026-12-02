@@ -1,17 +1,9 @@
 # claim readers say which file they read and stop on an unknown type
 
     Code
-      do.call(reader, c(args, readers[[reader]]))
-    Message
-      Reading file 'usrds/claims/ps2010a.xlsx'
-    Condition
-      Error:
-      ! Unsupported file type "xlsx" for
-        'usrds/claims/ps2010a.xlsx'
-      i Claim files are read as Parquet, CSV or SAS ('.sas7bdat').
-
----
-
+      cat(reader, "\n")
+    Output
+      .load_individual_file_IN_CLM_costs 
     Code
       do.call(reader, c(args, readers[[reader]]))
     Message
@@ -25,17 +17,9 @@
 ---
 
     Code
-      do.call(reader, c(args, readers[[reader]]))
-    Message
-      Reading file 'usrds/claims/ps2010a.xlsx'
-    Condition
-      Error:
-      ! Unsupported file type "xlsx" for
-        'usrds/claims/ps2010a.xlsx'
-      i Claim files are read as Parquet, CSV or SAS ('.sas7bdat').
-
----
-
+      cat(reader, "\n")
+    Output
+      .load_individual_file_IN_HCPCS 
     Code
       do.call(reader, c(args, readers[[reader]]))
     Message
@@ -49,17 +33,9 @@
 ---
 
     Code
-      do.call(reader, c(args, readers[[reader]]))
-    Message
-      Reading file 'usrds/claims/ps2010a.xlsx'
-    Condition
-      Error:
-      ! Unsupported file type "xlsx" for
-        'usrds/claims/ps2010a.xlsx'
-      i Claim files are read as Parquet, CSV or SAS ('.sas7bdat').
-
----
-
+      cat(reader, "\n")
+    Output
+      .load_individual_file_IN_ICD 
     Code
       do.call(reader, c(args, readers[[reader]]))
     Message
@@ -73,6 +49,10 @@
 ---
 
     Code
+      cat(reader, "\n")
+    Output
+      .load_individual_file_IN_REV_costs 
+    Code
       do.call(reader, c(args, readers[[reader]]))
     Message
       Reading file 'usrds/claims/ps2010a.xlsx'
@@ -84,6 +64,58 @@
 
 ---
 
+    Code
+      cat(reader, "\n")
+    Output
+      .load_individual_file_PS_CLM_costs 
+    Code
+      do.call(reader, c(args, readers[[reader]]))
+    Message
+      Reading file 'usrds/claims/ps2010a.xlsx'
+    Condition
+      Error:
+      ! Unsupported file type "xlsx" for
+        'usrds/claims/ps2010a.xlsx'
+      i Claim files are read as Parquet, CSV or SAS ('.sas7bdat').
+
+---
+
+    Code
+      cat(reader, "\n")
+    Output
+      .load_individual_file_PS_HCPCS 
+    Code
+      do.call(reader, c(args, readers[[reader]]))
+    Message
+      Reading file 'usrds/claims/ps2010a.xlsx'
+    Condition
+      Error:
+      ! Unsupported file type "xlsx" for
+        'usrds/claims/ps2010a.xlsx'
+      i Claim files are read as Parquet, CSV or SAS ('.sas7bdat').
+
+---
+
+    Code
+      cat(reader, "\n")
+    Output
+      .load_individual_file_PS_ICD 
+    Code
+      do.call(reader, c(args, readers[[reader]]))
+    Message
+      Reading file 'usrds/claims/ps2010a.xlsx'
+    Condition
+      Error:
+      ! Unsupported file type "xlsx" for
+        'usrds/claims/ps2010a.xlsx'
+      i Claim files are read as Parquet, CSV or SAS ('.sas7bdat').
+
+---
+
+    Code
+      cat(reader, "\n")
+    Output
+      .load_individual_file_PS_REV_costs 
     Code
       do.call(reader, c(args, readers[[reader]]))
     Message

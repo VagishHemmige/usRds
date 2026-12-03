@@ -36,6 +36,12 @@
   `options(usRds.safety_check = FALSE)`
   ([\#49](https://github.com/VagishHemmige/usRds/issues/49)).
 
+- Errors, warnings and messages from the claim extractors, the cohort
+  and labeling functions, and the file functions now come from cli, with
+  the same meaning as before. For example, an invalid year passed to a
+  claim extractor now names the extractor you called
+  ([\#145](https://github.com/VagishHemmige/usRds/issues/145)).
+
 - New
   [`claims_followup_end()`](https://vagishhemmige.github.io/usRds/reference/claims_followup_end.md)
   finds the last day of claims-based follow-up: the earliest of death,

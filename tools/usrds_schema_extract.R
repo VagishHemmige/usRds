@@ -4,7 +4,7 @@
 #
 # For the maintainer to run on his own USRDS folder. It writes a CSV with one
 # row per file, format and column, to be committed to data-raw/ and used to
-# build the column reference table (.usrds_columns). It reads schemas only:
+# build the column reference table (.usrds_columns). It returns schemas only:
 #   - Parquet: the file's schema (arrow::open_dataset()$schema);
 #   - SAS: the header, with haven::read_sas(n_max = 0), retried with
 #     encoding = "latin1" if the default fails. From haven 2.6.0 this stops
@@ -184,8 +184,9 @@ usrds_schema_extract <- function(
   extract$extracted <- rep(format(Sys.Date()), nrow(extract))
   rownames(extract) <- NULL
 
-  # The extract is written last: if the two paths are one file by a route
-  # the check above cannot see (a link), that file ends holding the extract.
+  # Each output is written under a temporary name and renamed into place,
+  # so a path that is a link to the other output is replaced, not written
+  # through, and the extract path never holds the diagnostics.
   diagnostics <- c(
     diagnostics, "",
     paste0(
@@ -195,8 +196,10 @@ usrds_schema_extract <- function(
       "; readr ", .schema_pkg_version("readr")
     )
   )
-  writeLines(diagnostics, diagnostics_file)
-  utils::write.csv(extract, out_file, row.names = FALSE, na = "")
+  .schema_write_replacing(diagnostics_file, function(path) writeLines(diagnostics, path))
+  .schema_write_replacing(out_file, function(path) {
+    utils::write.csv(extract, path, row.names = FALSE, na = "")
+  })
 
   read <- unique(extract[c("file", "format")])
   message(
@@ -216,6 +219,20 @@ usrds_schema_extract <- function(
     basename(path)
   )
   if (.Platform$OS.type == "windows") tolower(resolved) else resolved
+}
+
+# Write a file under a temporary name in its destination folder, then rename
+# it into place. The rename replaces the destination's folder entry, so a
+# destination that is a link is replaced, not written through. If writing
+# fails, the temporary file is removed and the destination is left as it was.
+.schema_write_replacing <- function(path, write) {
+  temporary <- tempfile(".schema-", tmpdir = dirname(path))
+  on.exit(unlink(temporary), add = TRUE)
+  write(temporary)
+  if (!file.rename(temporary, path)) {
+    stop("Could not write ", path, call. = FALSE)
+  }
+  invisible(path)
 }
 
 # Column names, storage types and SAS formats of one file. Returns no

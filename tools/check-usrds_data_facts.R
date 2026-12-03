@@ -123,6 +123,8 @@ check(any(grepl("'MPAB'", report, fixed = TRUE)) &&
       "report: allowed codes are shown, so the checks above are not empty")
 check(any(grepl("rxhist.sas7bdat: FAILS", report, fixed = TRUE)),
       "report: a SAS file that does not open is reported")
+check(is.na(.sas_format_of(c(1, 2, 3))),
+      ".sas_format_of(): NA for a column with no SAS metadata")
 check(any(grepl("^FIRST_SE \\| Date \\(SAS format DATE", report)),
       "report: the SAS format of a date column is shown")
 check(sum(grepl(sentinel, diagnostics, fixed = TRUE)) >= 3,

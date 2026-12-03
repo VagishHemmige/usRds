@@ -1,5 +1,6 @@
 # usrds_schema_extract.R: list the columns and storage types of the USRDS
-# files on this machine, without reading any data rows.
+# files on this machine. It returns schemas only; see below for what each
+# format reads.
 #
 # For the maintainer to run on his own USRDS folder. It writes a CSV with one
 # row per file, format and column, to be committed to data-raw/ and used to
@@ -45,8 +46,7 @@ usrds_schema_extract <- function(
   exclude = getOption("usRds.exclude", character())
 ) {
   stopifnot(dir.exists(usrds_dir))
-  if (identical(normalizePath(out_file, winslash = "/", mustWork = FALSE),
-                normalizePath(diagnostics_file, winslash = "/", mustWork = FALSE))) {
+  if (identical(.schema_output_path(out_file), .schema_output_path(diagnostics_file))) {
     stop("`out_file` and `diagnostics_file` must be different files.", call. = FALSE)
   }
   usrds_dir <- normalizePath(usrds_dir, winslash = "/")
@@ -141,10 +141,12 @@ usrds_schema_extract <- function(
   )
   files$layout <- as.integer(files$layout)
   differing <- files$key %in% files$key[files$layout > 1]
-  note(
-    "Copies with different layouts (each kept as its own layout)",
-    paste0(files$relative[differing], " (layout ", files$layout[differing], ")")
-  )
+  if (any(differing)) {
+    note(
+      "Copies with different layouts (each kept as its own layout)",
+      paste0(files$relative[differing], " (layout ", files$layout[differing], ")")
+    )
+  }
 
   first <- !duplicated(files[c("key", "layout")])
   n_copies <- table(paste(files$key, files$layout))
@@ -182,7 +184,8 @@ usrds_schema_extract <- function(
   extract$extracted <- rep(format(Sys.Date()), nrow(extract))
   rownames(extract) <- NULL
 
-  utils::write.csv(extract, out_file, row.names = FALSE, na = "")
+  # The extract is written last: if the two paths are one file by a route
+  # the check above cannot see (a link), that file ends holding the extract.
   diagnostics <- c(
     diagnostics, "",
     paste0(
@@ -193,6 +196,7 @@ usrds_schema_extract <- function(
     )
   )
   writeLines(diagnostics, diagnostics_file)
+  utils::write.csv(extract, out_file, row.names = FALSE, na = "")
 
   read <- unique(extract[c("file", "format")])
   message(
@@ -203,7 +207,19 @@ usrds_schema_extract <- function(
   invisible(c(extract = out_file, diagnostics = diagnostics_file))
 }
 
-# Column names, storage types and SAS formats of one file, without data rows.
+# An output path as one file: its folder resolved (the folder must exist for
+# writing anyway), plus the file name; case-folded on Windows, where file
+# names are not case-sensitive.
+.schema_output_path <- function(path) {
+  resolved <- file.path(
+    normalizePath(dirname(path), winslash = "/", mustWork = FALSE),
+    basename(path)
+  )
+  if (.Platform$OS.type == "windows") tolower(resolved) else resolved
+}
+
+# Column names, storage types and SAS formats of one file. Returns no
+# values; for SAS on haven before 2.6.0, one row is parsed and dropped.
 .schema_of <- function(path, format) {
   note <- NULL
   if (format == "parquet") {
@@ -259,7 +275,8 @@ usrds_schema_extract <- function(
 # tools/usrds_data_facts.R; each script is sourced on its own.)
 .sas_format_of <- function(x) {
   if (exists("meta", envir = asNamespace("haven"), inherits = FALSE)) {
-    format <- tryCatch(S7::prop(haven::meta(x), "format"), error = function(e) NULL)
+    meta <- haven::meta(x)
+    format <- if (is.null(meta)) NULL else S7::prop(meta, "format")
   } else {
     format <- attr(x, "format.sas", exact = TRUE)
   }

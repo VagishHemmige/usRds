@@ -205,6 +205,41 @@ stopped <- tryCatch({
 check(stopped && !file.exists(same),
       "the same path for the extract and the diagnostics stops before writing")
 
+# Two spellings of one not-yet-existing file (ChatGPT, review of 03f6b92).
+spelled <- file.path(tempdir(), "schema-spelled")
+unlink(spelled, recursive = TRUE)
+dir.create(spelled)
+old_wd <- setwd(spelled)
+stopped <- tryCatch({
+  suppressMessages(usrds_schema_extract(folder, out_file = "new.csv",
+                                        diagnostics_file = "./new.csv",
+                                        exclude = "backup"))
+  FALSE
+}, error = function(e) TRUE, finally = setwd(old_wd))
+check(stopped && length(list.files(spelled)) == 0,
+      "two spellings of one path stop before either file is written")
+
+# A folder with no differing copies has no differing-layouts section
+# (Gemini, review of 03f6b92).
+clean_diag <- file.path(tempdir(), "schema-clean-diagnostics.txt")
+unlink(clean_diag)
+suppressMessages(usrds_schema_extract(
+  folder,
+  out_file = file.path(tempdir(), "schema-clean.csv"),
+  diagnostics_file = clean_diag,
+  exclude = c("backup", "other")
+))
+check(!any(grepl("^## Copies with different layouts",
+                 readLines(clean_diag))),
+      "diagnostics: no differing-layouts section when no copies differ")
+
+# The extract is written last, so a destination alias no check catches
+# still ends holding the extract, not the diagnostics.
+body <- paste(deparse(body(usrds_schema_extract)), collapse = "\n")
+check(regexpr("writeLines(diagnostics, diagnostics_file)", body, fixed = TRUE) <
+        regexpr("utils::write.csv(extract, out_file", body, fixed = TRUE),
+      "the extract is written after the diagnostics")
+
 if (length(failures) > 0) {
   cat("\n", length(failures), "check(s) failed.\n")
   quit(status = 1)

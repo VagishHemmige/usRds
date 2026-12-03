@@ -339,10 +339,12 @@ usrds_data_facts <- function(
 
 # The SAS format of a column read by haven. haven 2.6.0 and later keep it in
 # haven::meta() and no longer set the format.sas attribute; older haven sets
-# only the attribute. NA when neither has one.
+# only the attribute. NA when neither has one; any other error reaches the
+# caller's per-file handler.
 .sas_format_of <- function(x) {
   if (exists("meta", envir = asNamespace("haven"), inherits = FALSE)) {
-    format <- tryCatch(S7::prop(haven::meta(x), "format"), error = function(e) NULL)
+    meta <- haven::meta(x)
+    format <- if (is.null(meta)) NULL else S7::prop(meta, "format")
   } else {
     format <- attr(x, "format.sas", exact = TRUE)
   }

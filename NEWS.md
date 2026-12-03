@@ -24,6 +24,11 @@
   `convert_usrds_to_parquet()` (the output folder). Turn it off with
   `options(usRds.safety_check = FALSE)` (#49).
 
+* Errors, warnings and messages from the claim extractors, the cohort and
+  labeling functions, and the file functions now come from cli, with the
+  same meaning as before. For example, an invalid year passed to a claim
+  extractor now names the extractor you called (#145).
+
 * New `claims_followup_end()` finds the last day of claims-based follow-up:
   the earliest of death, the end of Medicare-primary coverage, the date the
   claims are complete to, a study end date and a maximum length (#23).

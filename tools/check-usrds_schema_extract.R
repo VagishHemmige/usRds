@@ -250,7 +250,8 @@ if (isTRUE(suppressWarnings(file.link(link_out, link_diag)))) {
   check(startsWith(readLines(link_out)[1], "\"file\",\"format\"") &&
           startsWith(readLines(link_diag)[1], "# usRds schema extract"),
         "linked outputs: each path ends with its own content")
-  check(!identical(file.info(link_out)$inode, file.info(link_diag)$inode),
+  cat("changed\n", file = link_diag, append = TRUE)
+  check(!any(grepl("changed", readLines(link_out), fixed = TRUE)),
         "linked outputs: the link is replaced, not written through")
 } else {
   cat("skip   linked outputs (hard links not supported here)\n")

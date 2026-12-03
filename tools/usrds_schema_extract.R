@@ -5,15 +5,23 @@
 # row per file, format and column, to be committed to data-raw/ and used to
 # build the column reference table (.usrds_columns). It reads schemas only:
 #   - Parquet: the file's schema (arrow::open_dataset()$schema);
-#   - SAS: the header, with haven::read_sas(n_max = 0) (from haven 2.6.0
-#     this stops after the header), retried with encoding = "latin1" if the
-#     default fails;
+#   - SAS: the header, with haven::read_sas(n_max = 0), retried with
+#     encoding = "latin1" if the default fails. From haven 2.6.0 this stops
+#     after the header; older haven parses the first row and drops it, so
+#     no value reaches either output file;
 #   - CSV: the header line only, every column read as text, so CSV rows get
 #     column names but no storage type.
 #
 # The CSV holds, for each file usRds recognises: its name without folder or
-# extension, its format, each column name, the storage type and, for SAS,
-# the SAS format. Nothing else: no values, no row counts, no folder paths.
+# extension, its format, a layout number, each column name, the storage type
+# and, for SAS, the SAS format. Nothing else: no values, no row counts, no
+# folder paths. Copies of one file (same name and format, different folders)
+# with identical schemas are one layout; copies that differ get one layout
+# each, and `copies` counts the files sharing that layout.
+#
+# For CSV, the one format where a data row can be read as the header, only
+# USRDS_ID and Appendix B variable names are written; `withheld` counts the
+# other names, which are not written anywhere.
 #
 # A file whose column names do not look like column names (for example a
 # CSV exported without a header, whose first row would otherwise be read as
@@ -37,6 +45,10 @@ usrds_schema_extract <- function(
   exclude = getOption("usRds.exclude", character())
 ) {
   stopifnot(dir.exists(usrds_dir))
+  if (identical(normalizePath(out_file, winslash = "/", mustWork = FALSE),
+                normalizePath(diagnostics_file, winslash = "/", mustWork = FALSE))) {
+    stop("`out_file` and `diagnostics_file` must be different files.", call. = FALSE)
+  }
   usrds_dir <- normalizePath(usrds_dir, winslash = "/")
   check_exclude <- utils::getFromNamespace(".check_exclude", "usRds")
   in_excluded_folder <- utils::getFromNamespace(".in_excluded_folder", "usRds")
@@ -84,7 +96,7 @@ usrds_schema_extract <- function(
   )
 
   known_names <- .schema_known_names()
-  rows <- vector("list", nrow(files))
+  schemas <- vector("list", nrow(files))
   for (i in seq_len(nrow(files))) {
     path <- file.path(usrds_dir, files$relative[i])
     schema <- tryCatch(
@@ -106,27 +118,67 @@ usrds_schema_extract <- function(
     if (!is.null(schema$note)) {
       note(paste("Note on", files$relative[i]), schema$note)
     }
-    rows[[i]] <- data.frame(
-      file = files$file[i],
-      format = files$format[i],
+    schemas[[i]] <- data.frame(
       column = schema$column,
       storage_type = schema$storage_type,
       sas_format = schema$sas_format,
       stringsAsFactors = FALSE
     )
   }
+
+  # One layout per distinct schema of a file name and format, numbered in
+  # path order; `copies` counts the readable files with that layout.
+  read_ok <- !vapply(schemas, is.null, logical(1))
+  files <- files[read_ok, , drop = FALSE]
+  schemas <- schemas[read_ok]
+  files$signature <- vapply(schemas, function(x) {
+    paste(x$column, x$storage_type, x$sas_format, sep = "\x1f", collapse = "\x1e")
+  }, character(1))
+  files$key <- paste(files$file, files$format)
+  files$layout <- stats::ave(
+    files$signature, files$key,
+    FUN = function(x) as.character(match(x, unique(x)))
+  )
+  files$layout <- as.integer(files$layout)
+  differing <- files$key %in% files$key[files$layout > 1]
+  note(
+    "Copies with different layouts (each kept as its own layout)",
+    paste0(files$relative[differing], " (layout ", files$layout[differing], ")")
+  )
+
+  first <- !duplicated(files[c("key", "layout")])
+  n_copies <- table(paste(files$key, files$layout))
+  rows <- lapply(which(first), function(i) {
+    x <- schemas[[i]]
+    withheld <- 0L
+    if (files$format[i] == "csv") {
+      known <- toupper(x$column) %in% known_names
+      withheld <- sum(!known)
+      x <- x[known, , drop = FALSE]
+    }
+    if (nrow(x) == 0) {
+      return(NULL)
+    }
+    data.frame(
+      file = files$file[i],
+      format = files$format[i],
+      layout = files$layout[i],
+      column = x$column,
+      storage_type = x$storage_type,
+      sas_format = x$sas_format,
+      withheld = withheld,
+      copies = as.integer(n_copies[paste(files$key[i], files$layout[i])]),
+      stringsAsFactors = FALSE
+    )
+  })
   extract <- do.call(rbind, rows)
   if (is.null(extract)) {
     extract <- data.frame(
-      file = character(), format = character(), column = character(),
-      storage_type = character(), sas_format = character()
+      file = character(), format = character(), layout = integer(),
+      column = character(), storage_type = character(),
+      sas_format = character(), withheld = integer(), copies = integer()
     )
   }
-  # Identical copies add nothing; copies that differ keep their own rows.
-  # `copies` says how many files of that name and format were found.
-  extract <- unique(extract)
-  n_copies <- table(paste(files$file, files$format))
-  extract$copies <- as.integer(n_copies[paste(extract$file, extract$format)])
   extract$extracted <- rep(format(Sys.Date()), nrow(extract))
   rownames(extract) <- NULL
 
@@ -190,6 +242,7 @@ usrds_schema_extract <- function(
     path,
     n_max = 0,
     col_types = readr::cols(.default = readr::col_character()),
+    name_repair = "minimal",
     progress = FALSE
   )
   list(
@@ -217,12 +270,14 @@ usrds_schema_extract <- function(
   }
 }
 
-# Names a header row should have: every name a valid SAS variable name, and
-# at least one a known USRDS column (USRDS_ID or an Appendix B variable).
+# Names a header row should have: every name a valid SAS variable name, no
+# name repeated, and at least one a known USRDS column (USRDS_ID or an
+# Appendix B variable).
 # A data row read as a header (dates, amounts, IDs as numbers) fails this.
 .looks_like_column_names <- function(column, known_names) {
   length(column) > 0 &&
     all(grepl("^[A-Za-z_][A-Za-z0-9_]{0,31}$", column)) &&
+    !anyDuplicated(toupper(column)) &&
     any(toupper(column) %in% known_names)
 }
 

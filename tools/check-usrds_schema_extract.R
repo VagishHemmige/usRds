@@ -233,12 +233,28 @@ check(!any(grepl("^## Copies with different layouts",
                  readLines(clean_diag))),
       "diagnostics: no differing-layouts section when no copies differ")
 
-# The extract is written last, so a destination alias no check catches
-# still ends holding the extract, not the diagnostics.
-body <- paste(deparse(body(usrds_schema_extract)), collapse = "\n")
-check(regexpr("writeLines(diagnostics, diagnostics_file)", body, fixed = TRUE) <
-        regexpr("utils::write.csv(extract, out_file", body, fixed = TRUE),
-      "the extract is written after the diagnostics")
+# Two names for one file (a hard link): each path must end with its own
+# content (ChatGPT, review of 3dae64a). Each output is written to a new file
+# and renamed into place, so the extract path is never written through, and
+# a failed run cannot leave diagnostics there either.
+linked <- file.path(tempdir(), "schema-linked")
+unlink(linked, recursive = TRUE)
+dir.create(linked)
+link_out <- file.path(linked, "extract.csv")
+link_diag <- file.path(linked, "diagnostics.txt")
+writeLines("placeholder", link_out)
+if (isTRUE(suppressWarnings(file.link(link_out, link_diag)))) {
+  suppressMessages(usrds_schema_extract(folder, out_file = link_out,
+                                        diagnostics_file = link_diag,
+                                        exclude = "backup"))
+  check(startsWith(readLines(link_out)[1], "\"file\",\"format\"") &&
+          startsWith(readLines(link_diag)[1], "# usRds schema extract"),
+        "linked outputs: each path ends with its own content")
+  check(!identical(file.info(link_out)$inode, file.info(link_diag)$inode),
+        "linked outputs: the link is replaced, not written through")
+} else {
+  cat("skip   linked outputs (hard links not supported here)\n")
+}
 
 if (length(failures) > 0) {
   cat("\n", length(failures), "check(s) failed.\n")

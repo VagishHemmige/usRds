@@ -337,6 +337,24 @@ usrds_data_facts <- function(
   })))
 }
 
+# The SAS format of a column read by haven. haven 2.6.0 and later keep it in
+# haven::meta() and no longer set the format.sas attribute; older haven sets
+# only the attribute. NA when neither has one; any other error reaches the
+# caller's per-file handler.
+.sas_format_of <- function(x) {
+  if (exists("meta", envir = asNamespace("haven"), inherits = FALSE)) {
+    meta <- haven::meta(x)
+    format <- if (is.null(meta)) NULL else S7::prop(meta, "format")
+  } else {
+    format <- attr(x, "format.sas", exact = TRUE)
+  }
+  if (is.character(format) && length(format) == 1 && !is.na(format) && nzchar(format)) {
+    format
+  } else {
+    NA_character_
+  }
+}
+
 .describe_file <- function(path, suffix, n_rows, code_columns) {
   note <- NULL
   if (suffix == "parquet") {
@@ -374,10 +392,10 @@ usrds_data_facts <- function(
     columns <- data.frame(
       column = names(sample),
       found = vapply(sample, function(x) {
-        sas_format <- attr(x, "format.sas")
+        sas_format <- .sas_format_of(x)
         paste0(
           class(x)[1],
-          if (!is.null(sas_format)) paste0(" (SAS format ", sas_format, ")") else ""
+          if (!is.na(sas_format)) paste0(" (SAS format ", sas_format, ")") else ""
         )
       }, character(1))
     )

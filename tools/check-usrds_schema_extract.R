@@ -205,6 +205,82 @@ stopped <- tryCatch({
 check(stopped && !file.exists(same),
       "the same path for the extract and the diagnostics stops before writing")
 
+# Two spellings of one not-yet-existing file (ChatGPT, review of 03f6b92).
+spelled <- file.path(tempdir(), "schema-spelled")
+unlink(spelled, recursive = TRUE)
+dir.create(spelled)
+old_wd <- setwd(spelled)
+stopped <- tryCatch({
+  suppressMessages(usrds_schema_extract(folder, out_file = "new.csv",
+                                        diagnostics_file = "./new.csv",
+                                        exclude = "backup"))
+  FALSE
+}, error = function(e) TRUE, finally = setwd(old_wd))
+check(stopped && length(list.files(spelled)) == 0,
+      "two spellings of one path stop before either file is written")
+
+# A folder with no differing copies has no differing-layouts section
+# (Gemini, review of 03f6b92).
+clean_diag <- file.path(tempdir(), "schema-clean-diagnostics.txt")
+unlink(clean_diag)
+suppressMessages(usrds_schema_extract(
+  folder,
+  out_file = file.path(tempdir(), "schema-clean.csv"),
+  diagnostics_file = clean_diag,
+  exclude = c("backup", "other")
+))
+check(!any(grepl("^## Copies with different layouts",
+                 readLines(clean_diag))),
+      "diagnostics: no differing-layouts section when no copies differ")
+
+# Two names for one file (a hard link): each path must end with its own
+# content (ChatGPT, review of 3dae64a). Each output is written to a new file
+# and renamed into place, so the extract path is never written through, and
+# a failed run cannot leave diagnostics there either.
+linked <- file.path(tempdir(), "schema-linked")
+unlink(linked, recursive = TRUE)
+dir.create(linked)
+link_out <- file.path(linked, "extract.csv")
+link_diag <- file.path(linked, "diagnostics.txt")
+writeLines("placeholder", link_out)
+if (isTRUE(suppressWarnings(file.link(link_out, link_diag)))) {
+  suppressMessages(usrds_schema_extract(folder, out_file = link_out,
+                                        diagnostics_file = link_diag,
+                                        exclude = "backup"))
+  check(startsWith(readLines(link_out)[1], "\"file\",\"format\"") &&
+          startsWith(readLines(link_diag)[1], "# usRds schema extract"),
+        "linked outputs: each path ends with its own content")
+  cat("changed\n", file = link_diag, append = TRUE)
+  check(!any(grepl("changed", readLines(link_out), fixed = TRUE)),
+        "linked outputs: the link is replaced, not written through")
+
+  # A symlink at the extract path to the not-yet-existing diagnostics file,
+  # and a run that stops at the extract's write: the extract path must never
+  # show the diagnostics (ChatGPT and Gemini, reviews of 4fe8117).
+  unlink(c(link_out, link_diag))
+  if (isTRUE(suppressWarnings(file.symlink(basename(link_diag), link_out)))) {
+    real_write <- .schema_write_replacing
+    .schema_write_replacing <- function(path, write) {
+      if (basename(path) == basename(link_out)) stop("simulated stop")
+      real_write(path, write)
+    }
+    tryCatch(
+      suppressMessages(usrds_schema_extract(folder, out_file = link_out,
+                                            diagnostics_file = link_diag,
+                                            exclude = "backup")),
+      error = function(e) NULL,
+      finally = .schema_write_replacing <- real_write
+    )
+    shown <- tryCatch(readLines(link_out), error = function(e) character())
+    check(!any(grepl("usRds schema extract", shown, fixed = TRUE)),
+          "symlinked extract: a stopped run never shows the diagnostics there")
+  } else {
+    cat("skip   symlinked extract (symbolic links not supported here)\n")
+  }
+} else {
+  cat("skip   linked outputs (hard links not supported here)\n")
+}
+
 if (length(failures) > 0) {
   cat("\n", length(failures), "check(s) failed.\n")
   quit(status = 1)

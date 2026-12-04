@@ -186,7 +186,8 @@ usrds_schema_extract <- function(
 
   # Each output is written under a temporary name and renamed into place,
   # so a path that is a link to the other output is replaced, not written
-  # through, and the extract path never holds the diagnostics.
+  # through. The extract goes first, so a link at its path is gone before
+  # the diagnostics exist; the extract path never shows the diagnostics.
   diagnostics <- c(
     diagnostics, "",
     paste0(
@@ -196,10 +197,10 @@ usrds_schema_extract <- function(
       "; readr ", .schema_pkg_version("readr")
     )
   )
-  .schema_write_replacing(diagnostics_file, function(path) writeLines(diagnostics, path))
   .schema_write_replacing(out_file, function(path) {
     utils::write.csv(extract, path, row.names = FALSE, na = "")
   })
+  .schema_write_replacing(diagnostics_file, function(path) writeLines(diagnostics, path))
 
   read <- unique(extract[c("file", "format")])
   message(

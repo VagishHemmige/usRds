@@ -89,7 +89,7 @@ dir.create(project)
 writeLines(c("USRDS_ID,age", "1,50"), file.path(project, "cohort.csv"))
 writeLines("x <- 1", file.path(project, "analysis.R"))
 check_repo_for_usrds_data(project)
-#> Warning: 1 file in /tmp/Rtmp6rAuv5/project1c9e5976cb7d may be USRDS data:
+#> Warning: 1 file in /tmp/RtmpQ3uF9F/project1bd95b6f47dd may be USRDS data:
 #> • cohort.csv: identifier column (USRDS_ID)
 #> ℹ Checked all files (not a git repository, or git not found).
 #> ℹ Move these files outside the project, or list untracked ones in .gitignore.

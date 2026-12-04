@@ -253,6 +253,30 @@ if (isTRUE(suppressWarnings(file.link(link_out, link_diag)))) {
   cat("changed\n", file = link_diag, append = TRUE)
   check(!any(grepl("changed", readLines(link_out), fixed = TRUE)),
         "linked outputs: the link is replaced, not written through")
+
+  # A symlink at the extract path to the not-yet-existing diagnostics file,
+  # and a run that stops at the extract's write: the extract path must never
+  # show the diagnostics (ChatGPT and Gemini, reviews of 4fe8117).
+  unlink(c(link_out, link_diag))
+  if (isTRUE(suppressWarnings(file.symlink(basename(link_diag), link_out)))) {
+    real_write <- .schema_write_replacing
+    .schema_write_replacing <- function(path, write) {
+      if (basename(path) == basename(link_out)) stop("simulated stop")
+      real_write(path, write)
+    }
+    tryCatch(
+      suppressMessages(usrds_schema_extract(folder, out_file = link_out,
+                                            diagnostics_file = link_diag,
+                                            exclude = "backup")),
+      error = function(e) NULL,
+      finally = .schema_write_replacing <- real_write
+    )
+    shown <- tryCatch(readLines(link_out), error = function(e) character())
+    check(!any(grepl("usRds schema extract", shown, fixed = TRUE)),
+          "symlinked extract: a stopped run never shows the diagnostics there")
+  } else {
+    cat("skip   symlinked extract (symbolic links not supported here)\n")
+  }
 } else {
   cat("skip   linked outputs (hard links not supported here)\n")
 }
